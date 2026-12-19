@@ -43,16 +43,21 @@ describe('OrderRow', () => {
     expect(within(row).getByRole('button', { name: 'Cancel order ORD-2001' })).toBeInTheDocument()
   })
 
-  it('labels each value so the row still reads clearly when stacked as a card on a phone', () => {
+  it('shows a visible label in each cell for the stacked phone card, hidden from screen readers', () => {
     const row = renderRow(order)
+    const visibleLabels = [
+      ['Offering date', '15 Jan 2030'],
+      ['Devotee', 'Lakshmi Nair 9876543210'],
+      ['Offerings', 'Pushpanjali × 2, Archana × 1'],
+      ['Total', '₹110'],
+      ['Status', 'Confirmed'],
+    ]
 
-    expect(within(row).getByRole('cell', { name: 'Offering date 15 Jan 2030' })).toBeInTheDocument()
-    expect(within(row).getByRole('cell', { name: 'Devotee Lakshmi Nair 9876543210' })).toBeInTheDocument()
-    expect(
-      within(row).getByRole('cell', { name: 'Offerings Pushpanjali × 2, Archana × 1' }),
-    ).toBeInTheDocument()
-    expect(within(row).getByRole('cell', { name: 'Total ₹110' })).toBeInTheDocument()
-    expect(within(row).getByRole('cell', { name: 'Status Confirmed' })).toBeInTheDocument()
+    for (const [label, value] of visibleLabels) {
+      const cell = within(row).getByRole('cell', { name: value })
+      expect(cell).toHaveTextContent(`${label} ${value}`)
+      expect(within(cell).getByText(label)).toHaveAttribute('aria-hidden', 'true')
+    }
   })
 
   it('offers no cancel action for a cancelled order', () => {

@@ -5,7 +5,7 @@ type StackedCellLabelProps = {
 function StackedCellLabel({ label }: StackedCellLabelProps) {
   return (
     <>
-      <span className="font-medium text-stone-700 lg:hidden">{label}</span>{' '}
+      <span aria-hidden="true" className="font-medium text-stone-700 lg:hidden">{label}</span>{' '}
     </>
   )
 }
