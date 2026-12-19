@@ -165,6 +165,7 @@ function OfferingsPage() {
         </p>
         {offeringAwaitingReplace && (
           <ReplaceCartPrompt
+            key={offeringAwaitingReplace.id}
             offeringName={offeringAwaitingReplace.name}
             cartTempleName={templeName(cartTempleId)}
             offeringTempleName={templeName(offeringAwaitingReplace.templeId)}

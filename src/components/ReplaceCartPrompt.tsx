@@ -17,26 +17,32 @@ function ReplaceCartPrompt({
 }: ReplaceCartPromptProps) {
   const titleId = useId()
   const descriptionId = useId()
+  const promptRef = useRef<HTMLDivElement>(null)
   const replaceButtonRef = useRef<HTMLButtonElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
-    const previouslyFocused = document.activeElement
-    replaceButtonRef.current?.focus()
-    return () => {
-      if (previouslyFocused instanceof HTMLElement) {
-        previouslyFocused.focus()
-      }
+    const focusedElement = document.activeElement
+    if (focusedElement instanceof HTMLElement && !promptRef.current?.contains(focusedElement)) {
+      openerRef.current = focusedElement
     }
+    replaceButtonRef.current?.focus()
   }, [])
+
+  function closeAndRefocusOpener(close: () => void) {
+    openerRef.current?.focus()
+    close()
+  }
 
   function keepCartOnEscape(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
-      onKeep()
+      closeAndRefocusOpener(onKeep)
     }
   }
 
   return (
     <div
+      ref={promptRef}
       role="alertdialog"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
@@ -54,14 +60,14 @@ function ReplaceCartPrompt({
         <button
           ref={replaceButtonRef}
           type="button"
-          onClick={onReplace}
+          onClick={() => closeAndRefocusOpener(onReplace)}
           className="rounded bg-amber-800 px-3 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
         >
           Replace cart
         </button>
         <button
           type="button"
-          onClick={onKeep}
+          onClick={() => closeAndRefocusOpener(onKeep)}
           className="rounded border border-amber-800 bg-white px-3 py-2 font-medium text-amber-900 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
         >
           Keep current cart

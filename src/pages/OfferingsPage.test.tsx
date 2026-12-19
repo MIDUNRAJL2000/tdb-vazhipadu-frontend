@@ -292,6 +292,7 @@ describe('OfferingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Replace cart' }))
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(addDhara).toHaveFocus()
     expect(useCartStore.getState().templeId).toBe('ettumanoor')
     expect(useCartStore.getState().lines.map((line) => line.name)).toEqual(['Dhara'])
   })
@@ -304,14 +305,37 @@ describe('OfferingsPage', () => {
     })
     renderWithProviders(<OfferingsPage />)
 
-    await user.click(
-      within(await findOfferingList()).getByRole('button', { name: 'Add Archana to cart' }),
-    )
+    const addArchana = within(await findOfferingList()).getByRole('button', {
+      name: 'Add Archana to cart',
+    })
+    await user.click(addArchana)
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
 
     await user.keyboard('{Escape}')
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(addArchana).toHaveFocus()
     expect(useCartStore.getState().lines.map((line) => line.name)).toEqual(['Dhara'])
+  })
+
+  it('keeps focus on the temple select when changing the temple closes the replace prompt', async () => {
+    const user = userEvent.setup()
+    useCartStore.setState({
+      templeId: 'ettumanoor',
+      lines: [{ offeringId: 'ettumanoor-3', name: 'Dhara', unitPrice: 150, quantity: 1 }],
+    })
+    renderWithProviders(<OfferingsPage />)
+
+    await user.click(
+      within(await findOfferingList()).getByRole('button', { name: 'Add Archana to cart' }),
+    )
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    await user.click(screen.getByLabelText('Temple'))
+    await user.selectOptions(screen.getByLabelText('Temple'), 'aranmula')
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await within(await findOfferingList()).findByRole('heading', { name: 'Palpayasam' })
+    expect(screen.getByLabelText('Temple')).toHaveFocus()
   })
 })
