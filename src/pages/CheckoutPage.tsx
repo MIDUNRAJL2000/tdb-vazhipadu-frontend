@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query'
 import { useRef, type ReactNode } from 'react'
 import { createOrder, getTemples } from '../api/client'
 import Cart from '../components/Cart'
@@ -10,6 +10,8 @@ import type { OrderFormValues } from '../lib/orderFormSchema'
 import { toCreateOrderRequest } from '../lib/toCreateOrderRequest'
 import { useCartStore } from '../store/cartStore'
 
+const CREATE_ORDER_MUTATION_KEY = ['createOrder']
+
 function CheckoutPage() {
   const templeId = useCartStore((cart) => cart.templeId)
   const lines = useCartStore((cart) => cart.lines)
@@ -17,6 +19,7 @@ function CheckoutPage() {
   const templesQuery = useQuery({ queryKey: ['temples'], queryFn: getTemples })
   const orderInFlightRef = useRef(false)
   const placeOrderMutation = useMutation({
+    mutationKey: CREATE_ORDER_MUTATION_KEY,
     mutationFn: createOrder,
     retry: 0,
     onSuccess: (_order, request) => removeOrderedLines(request.templeId, request.lines),
@@ -24,6 +27,8 @@ function CheckoutPage() {
       orderInFlightRef.current = false
     },
   })
+  const ordersSending = useIsMutating({ mutationKey: CREATE_ORDER_MUTATION_KEY })
+  const isPlacingOrder = placeOrderMutation.isPending || ordersSending > 0
   const placedOrder = placeOrderMutation.data
   const templeNameFor = (id: string | null) =>
     templesQuery.data?.find((temple) => temple.id === id)?.name
@@ -31,7 +36,12 @@ function CheckoutPage() {
   const templesFailed = templesQuery.isError && !templesQuery.isFetching
 
   function placeOrder(values: OrderFormValues) {
-    if (orderInFlightRef.current || templeId === null || lines.length === 0) {
+    if (
+      orderInFlightRef.current ||
+      ordersSending > 0 ||
+      templeId === null ||
+      lines.length === 0
+    ) {
       return
     }
     orderInFlightRef.current = true
@@ -74,7 +84,7 @@ function CheckoutPage() {
             </h2>
             <OrderForm
               onSubmit={placeOrder}
-              isPlacingOrder={placeOrderMutation.isPending}
+              isPlacingOrder={isPlacingOrder}
               placeOrderError={placeOrderMutation.error}
             />
           </section>

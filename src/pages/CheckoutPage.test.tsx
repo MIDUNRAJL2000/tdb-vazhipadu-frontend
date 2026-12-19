@@ -2,16 +2,44 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { addDays, startOfToday } from 'date-fns'
 import { apiConfig, getOrders } from '../api/client'
+import type { CreateOrderRequest } from '../api/types'
 import App from '../App'
 import { formatOfferingDay } from '../lib/formatOfferingDay'
 import { formatOfferingDate } from '../lib/orderFormSchema'
 import { CART_STORAGE_KEY, emptyCart, useCartStore } from '../store/cartStore'
 import { renderWithProviders } from '../test/renderWithProviders'
 
+const orderHold = vi.hoisted(() => {
+  const releaseCallbacks: (() => void)[] = []
+  return {
+    isHolding: false,
+    waitForRelease: () => new Promise<void>((resolve) => releaseCallbacks.push(resolve)),
+    releaseHeldOrders: () => releaseCallbacks.splice(0).forEach((release) => release()),
+  }
+})
+
+vi.mock('../api/client', async (importOriginal) => {
+  const client = await importOriginal<typeof import('../api/client')>()
+  return {
+    ...client,
+    createOrder: async (request: CreateOrderRequest) => {
+      if (orderHold.isHolding) {
+        await orderHold.waitForRelease()
+      }
+      return client.createOrder(request)
+    },
+  }
+})
+
 beforeEach(() => {
   apiConfig.minDelayMs = 0
   apiConfig.maxDelayMs = 0
   apiConfig.failureRate = 0
+  orderHold.isHolding = false
+})
+
+afterEach(() => {
+  orderHold.releaseHeldOrders()
 })
 
 async function addPushpanjaliTwiceAndArchanaOnce(user: ReturnType<typeof userEvent.setup>) {
@@ -42,6 +70,20 @@ async function fillDevoteeDetails(user: ReturnType<typeof userEvent.setup>, offe
   await user.type(screen.getByLabelText('Phone number'), '98765 43210')
   await user.selectOptions(screen.getByLabelText('Nakshatra'), 'Rohini')
   await user.type(screen.getByLabelText('Offering date'), offeringDate)
+}
+
+async function placeHeldOrderAndLeaveCheckoutAndComeBack(
+  user: ReturnType<typeof userEvent.setup>,
+  offeringDate: string,
+) {
+  await fillDevoteeDetails(user, offeringDate)
+  orderHold.isHolding = true
+  await user.click(screen.getByRole('button', { name: 'Place order' }))
+  await screen.findByRole('button', { name: 'Placing order…' })
+  await user.click(screen.getByRole('link', { name: 'Offerings' }))
+  await screen.findByRole('list', { name: 'Offerings' })
+  await user.click(screen.getByRole('link', { name: 'Cart (3)' }))
+  await screen.findByRole('heading', { name: 'Checkout' })
 }
 
 async function simulatePageRefresh() {
@@ -213,6 +255,22 @@ describe('CheckoutPage', () => {
     expect(confirmation).toHaveTextContent(/Order number\s*ORD-\d+/)
     expect(confirmation).toHaveTextContent('Total₹110')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(await countOrders()).toBe(ordersBefore + 1)
+  })
+
+  it('creates one order when the devotee leaves checkout and comes back while it is sending', async () => {
+    const user = userEvent.setup()
+    const ordersBefore = await countOrders()
+    await openCheckoutWithPushpanjaliTwiceAndArchanaOnce()
+    const offeringDate = formatOfferingDate(addDays(startOfToday(), 7))
+
+    await placeHeldOrderAndLeaveCheckoutAndComeBack(user, offeringDate)
+    const placingButton = screen.getByRole('button', { name: 'Placing order…' })
+    await fillDevoteeDetails(user, offeringDate)
+    await user.click(placingButton)
+    orderHold.releaseHeldOrders()
+
+    expect(await screen.findByRole('link', { name: 'Cart (0)' })).toBeInTheDocument()
     expect(await countOrders()).toBe(ordersBefore + 1)
   })
 })
