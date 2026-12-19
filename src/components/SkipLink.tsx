@@ -18,7 +18,7 @@ function SkipLink({ targetId, label }: SkipLinkProps) {
     <a
       href={`#${targetId}`}
       onClick={focusTarget}
-      className="sr-only rounded bg-white px-4 py-3 font-semibold text-amber-900 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+      className="sr-only bg-white font-semibold text-amber-900 focus:not-sr-only focus:flex focus:min-h-11 focus:items-center focus:px-4 focus:py-3 focus:underline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-amber-800"
     >
       {label}
     </a>

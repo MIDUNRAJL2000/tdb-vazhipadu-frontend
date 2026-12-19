@@ -44,6 +44,7 @@ describe('App', () => {
     await user.tab()
     const skipLink = screen.getByRole('link', { name: 'Skip to main content' })
     expect(skipLink).toHaveFocus()
+    expect(skipLink).toHaveClass('focus:not-sr-only', 'focus:min-h-11', 'focus:px-4', 'focus:py-3')
 
     await user.keyboard('{Enter}')
     expect(screen.getByRole('main')).toHaveFocus()
