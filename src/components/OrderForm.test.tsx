@@ -119,7 +119,7 @@ describe('OrderForm', () => {
     expect(handleSubmit).not.toHaveBeenCalled()
   })
 
-  it('shows why the order failed above the button and moves focus to Place order', () => {
+  it('announces why the order failed once through the alert and moves focus to Place order', () => {
     render(
       <OrderForm
         onSubmit={vi.fn()}
@@ -133,8 +133,6 @@ describe('OrderForm', () => {
     expect(alert).toHaveTextContent('Network error. Please try again. Your cart and details are kept.')
     expect(placeOrderButton).toHaveFocus()
     expect(placeOrderButton).toHaveAttribute('aria-disabled', 'false')
-    expect(placeOrderButton).toHaveAccessibleDescription(
-      'Your order was not placed. Network error. Please try again. Your cart and details are kept.',
-    )
+    expect(placeOrderButton).not.toHaveAccessibleDescription()
   })
 })

@@ -32,7 +32,6 @@ function errorAttributes(error: FormFieldError | undefined, errorId: string) {
 function OrderForm({ onSubmit, isPlacingOrder = false, placeOrderError = null }: OrderFormProps) {
   const fieldIdPrefix = useId()
   const placeOrderButtonRef = useRef<HTMLButtonElement>(null)
-  const placeOrderErrorId = `${fieldIdPrefix}-place-order-error`
   const fieldIds = {
     devoteeName: `${fieldIdPrefix}-devotee-name`,
     phone: `${fieldIdPrefix}-phone`,
@@ -138,7 +137,6 @@ function OrderForm({ onSubmit, isPlacingOrder = false, placeOrderError = null }:
       </div>
       {placeOrderError && (
         <div
-          id={placeOrderErrorId}
           role="alert"
           className="rounded border border-red-300 bg-red-50 p-4 text-red-900"
         >
@@ -151,8 +149,7 @@ function OrderForm({ onSubmit, isPlacingOrder = false, placeOrderError = null }:
           ref={placeOrderButtonRef}
           type="submit"
           aria-disabled={isPlacingOrder}
-          aria-describedby={placeOrderError ? placeOrderErrorId : undefined}
-          className="rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-wait aria-disabled:bg-amber-700"
+          className="rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-wait aria-disabled:bg-amber-700 aria-disabled:hover:bg-amber-700"
         >
           {isPlacingOrder ? 'Placing order…' : 'Place order'}
         </button>
