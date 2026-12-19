@@ -69,6 +69,6 @@ Tests sit next to the file they test as `Name.test.tsx`.
 
 - P3 Order confirmation: https://github.com/MIDUNRAJL2000/tdb-vazhipadu-frontend/pull/9
 
-- P4 Orders list: pending
+- P4 Orders list: https://github.com/MIDUNRAJL2000/tdb-vazhipadu-frontend/pull/7
 
 - P5 Mobile and accessibility: pending
