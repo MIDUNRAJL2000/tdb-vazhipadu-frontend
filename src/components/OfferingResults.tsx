@@ -24,7 +24,7 @@ function OfferingResults({
         <button
           type="button"
           onClick={onClearSearch}
-          className="rounded border border-amber-800 px-3 py-2 font-medium text-amber-900 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+          className="min-h-11 rounded border border-amber-800 bg-white px-4 py-2 font-medium text-amber-900 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
         >
           Clear search
         </button>

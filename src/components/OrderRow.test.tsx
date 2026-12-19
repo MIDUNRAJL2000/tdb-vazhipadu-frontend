@@ -23,7 +23,7 @@ function renderRow(rowOrder: Order) {
   renderWithProviders(
     <table>
       <tbody>
-        <OrderRow order={rowOrder} />
+        <OrderRow order={rowOrder} onCancelled={vi.fn()} />
       </tbody>
     </table>,
   )
@@ -41,6 +41,23 @@ describe('OrderRow', () => {
     expect(within(row).getByText('₹110')).toBeInTheDocument()
     expect(within(row).getByText('Confirmed')).toBeInTheDocument()
     expect(within(row).getByRole('button', { name: 'Cancel order ORD-2001' })).toBeInTheDocument()
+  })
+
+  it('shows a visible label in each cell for the stacked phone card, hidden from screen readers', () => {
+    const row = renderRow(order)
+    const visibleLabels = [
+      ['Offering date', '15 Jan 2030'],
+      ['Devotee', 'Lakshmi Nair 9876543210'],
+      ['Offerings', 'Pushpanjali × 2, Archana × 1'],
+      ['Total', '₹110'],
+      ['Status', 'Confirmed'],
+    ]
+
+    for (const [label, value] of visibleLabels) {
+      const cell = within(row).getByRole('cell', { name: value })
+      expect(cell).toHaveTextContent(`${label} ${value}`)
+      expect(within(cell).getByText(label)).toHaveAttribute('aria-hidden', 'true')
+    }
   })
 
   it('offers no cancel action for a cancelled order', () => {

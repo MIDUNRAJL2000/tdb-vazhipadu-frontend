@@ -5,7 +5,7 @@ import { cancelOrder } from '../api/client'
 import type { Order, Paginated } from '../api/types'
 
 const buttonClassName =
-  'rounded px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-h-11 rounded px-3 py-2 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800'
 
 function replaceOrder(ordersPage: Paginated<Order> | undefined, updatedOrder: Order) {
   if (!ordersPage) {
@@ -46,6 +46,12 @@ function CancelOrderButton({ orderId, onCancelled }: CancelOrderButtonProps) {
     keepButtonRef.current?.focus()
   }
 
+  function confirmUnlessCancelling() {
+    if (!cancelMutation.isPending) {
+      cancelMutation.mutate()
+    }
+  }
+
   function keepOrder() {
     cancelMutation.reset()
     flushSync(() => setIsConfirming(false))
@@ -59,7 +65,7 @@ function CancelOrderButton({ orderId, onCancelled }: CancelOrderButtonProps) {
         type="button"
         onClick={startConfirming}
         aria-label={`Cancel order ${orderId}`}
-        className={`${buttonClassName} border border-red-700 text-red-800 hover:bg-red-50`}
+        className={`${buttonClassName} border border-red-700 bg-white text-red-800 hover:bg-red-50`}
       >
         Cancel order
       </button>
@@ -74,10 +80,10 @@ function CancelOrderButton({ orderId, onCancelled }: CancelOrderButtonProps) {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={() => cancelMutation.mutate()}
-          disabled={cancelMutation.isPending}
+          onClick={confirmUnlessCancelling}
+          aria-disabled={cancelMutation.isPending}
           aria-describedby={cancelMutation.isError ? errorId : undefined}
-          className={`${buttonClassName} bg-red-700 text-white hover:bg-red-800`}
+          className={`${buttonClassName} bg-red-700 text-white hover:bg-red-800 aria-disabled:cursor-wait aria-disabled:bg-red-900`}
         >
           {cancelMutation.isPending ? 'Cancelling…' : 'Yes, cancel'}
         </button>
@@ -85,7 +91,7 @@ function CancelOrderButton({ orderId, onCancelled }: CancelOrderButtonProps) {
           ref={keepButtonRef}
           type="button"
           onClick={keepOrder}
-          className={`${buttonClassName} border border-stone-400 bg-white hover:bg-stone-100`}
+          className={`${buttonClassName} border border-stone-500 bg-white hover:bg-stone-100`}
         >
           Keep order
         </button>

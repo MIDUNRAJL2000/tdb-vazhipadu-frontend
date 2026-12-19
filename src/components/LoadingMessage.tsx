@@ -4,7 +4,7 @@ type LoadingMessageProps = {
 
 function LoadingMessage({ message }: LoadingMessageProps) {
   return (
-    <p role="status" className="text-stone-600">
+    <p role="status" className="text-stone-700">
       {message}
     </p>
   )

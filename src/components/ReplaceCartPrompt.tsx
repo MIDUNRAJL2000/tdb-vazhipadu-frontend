@@ -61,14 +61,14 @@ function ReplaceCartPrompt({
           ref={replaceButtonRef}
           type="button"
           onClick={() => closeAndRefocusOpener(onReplace)}
-          className="rounded bg-amber-800 px-3 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+          className="min-h-11 rounded bg-amber-800 px-3 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
         >
           Replace cart
         </button>
         <button
           type="button"
           onClick={() => closeAndRefocusOpener(onKeep)}
-          className="rounded border border-amber-800 bg-white px-3 py-2 font-medium text-amber-900 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+          className="min-h-11 rounded border border-amber-800 bg-white px-3 py-2 font-medium text-amber-900 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
         >
           Keep current cart
         </button>

@@ -46,17 +46,17 @@ function OrderConfirmation({ order, templeName, onBookAnotherOffering }: OrderCo
       <ul aria-label="Booked offerings" className="flex flex-col gap-1">
         {order.lines.map((line) => (
           <li key={line.offeringId} className="flex justify-between gap-4">
-            <span>
+            <span className="min-w-0 wrap-anywhere">
               {line.offeringName} × {line.quantity}
             </span>
-            <span>{formatRupees(line.unitPrice * line.quantity)}</span>
+            <span className="shrink-0">{formatRupees(line.unitPrice * line.quantity)}</span>
           </li>
         ))}
       </ul>
       <Link
         to="/"
         onClick={onBookAnotherOffering}
-        className="self-start rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+        className="inline-flex min-h-11 items-center self-start rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
       >
         Book another offering
       </Link>

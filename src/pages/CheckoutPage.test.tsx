@@ -159,6 +159,7 @@ describe('CheckoutPage', () => {
       await screen.findByText('Offerings at Sabarimala Sree Dharma Sastha Temple'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Checkout' })).toHaveFocus()
   })
 
   it('shows an empty cart message and no order form when the cart is empty', () => {

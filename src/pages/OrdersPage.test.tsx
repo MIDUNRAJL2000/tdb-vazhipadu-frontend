@@ -1,14 +1,18 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation, useNavigate } from 'react-router'
 import App from '../App'
-import { apiConfig, getOrders } from '../api/client'
+import { apiConfig, cancelOrder, getOrders } from '../api/client'
 import { renderWithProviders } from '../test/renderWithProviders'
 import OrdersPage from './OrdersPage'
 
 vi.mock('../api/client', async (importOriginal) => {
   const actualClient = await importOriginal<typeof import('../api/client')>()
-  return { ...actualClient, getOrders: vi.fn(actualClient.getOrders) }
+  return {
+    ...actualClient,
+    getOrders: vi.fn(actualClient.getOrders),
+    cancelOrder: vi.fn(actualClient.cancelOrder),
+  }
 })
 
 function CurrentSearch() {
@@ -54,6 +58,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.mocked(getOrders).mockReset()
+  vi.mocked(cancelOrder).mockReset()
 })
 
 describe('OrdersPage', () => {
@@ -151,7 +156,7 @@ describe('OrdersPage', () => {
     renderOrdersPage('/orders')
 
     const pagination = await screen.findByRole('navigation', { name: 'Pagination' })
-    expect(within(pagination).getByRole('button', { name: 'Previous' })).toBeDisabled()
+    expect(within(pagination).getByRole('button', { name: 'Previous' })).toHaveAttribute('aria-disabled', 'true')
 
     await user.click(within(pagination).getByRole('button', { name: 'Next' }))
 
@@ -196,6 +201,8 @@ describe('OrdersPage', () => {
     expect(screen.getByLabelText('Phone number')).toHaveValue('')
     expect(screen.getByLabelText('Current search')).toBeEmptyDOMElement()
     expect(await findOrderRows()).toHaveLength(10)
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Status')).toHaveFocus()
   })
 
   it('shows an error with a way to try again', async () => {
@@ -210,6 +217,111 @@ describe('OrdersPage', () => {
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
 
     expect(await findOrderRows()).toHaveLength(10)
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toHaveFocus()
+  })
+
+  it('keeps focus on Next when it reaches the last page and ignores further presses', async () => {
+    const user = userEvent.setup()
+    renderOrdersPage('/orders?page=4')
+
+    const pagination = await screen.findByRole('navigation', { name: 'Pagination' })
+    const nextButton = within(pagination).getByRole('button', { name: 'Next' })
+    nextButton.focus()
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => expect(pagination).toHaveTextContent('Page 5 of 5'))
+    expect(nextButton).toHaveFocus()
+    expect(nextButton).toHaveAttribute('aria-disabled', 'true')
+
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByLabelText('Current search')).toHaveTextContent('?page=5')
+    expect(nextButton).toHaveFocus()
+  })
+
+  it('keeps focus on the confirm button while cancelling and after the cancel fails', async () => {
+    const user = userEvent.setup()
+    renderOrdersPage('/orders?status=confirmed')
+
+    const [firstRow] = await findOrderRows()
+    const orderId = within(firstRow).getByRole('rowheader').textContent ?? ''
+    let failCancel = () => {}
+    vi.mocked(cancelOrder).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          failCancel = () => reject(new Error('Network error. Please try again.'))
+        }),
+    )
+
+    await user.click(within(firstRow).getByRole('button', { name: `Cancel order ${orderId}` }))
+    await user.tab({ shift: true })
+    expect(within(firstRow).getByRole('button', { name: 'Yes, cancel' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    const cancellingButton = await within(firstRow).findByRole('button', { name: 'Cancelling…' })
+    expect(cancellingButton).toHaveAttribute('aria-disabled', 'true')
+    expect(cancellingButton).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    expect(cancelOrder).toHaveBeenCalledTimes(1)
+
+    act(() => failCancel())
+
+    expect(await within(firstRow).findByRole('alert')).toHaveTextContent(`Could not cancel order ${orderId}`)
+    const confirmButton = within(firstRow).getByRole('button', { name: 'Yes, cancel' })
+    expect(confirmButton).toHaveAttribute('aria-disabled', 'false')
+    expect(confirmButton).toHaveFocus()
+  })
+
+  it('moves focus to the next row when the Confirmed filter drops a cancelled order', async () => {
+    const user = userEvent.setup()
+    renderOrdersPage('/orders?status=confirmed')
+
+    const [firstRow, secondRow] = await findOrderRows()
+    const orderId = within(firstRow).getByRole('rowheader').textContent ?? ''
+    const nextOrderId = within(secondRow).getByRole('rowheader').textContent ?? ''
+
+    await user.click(within(firstRow).getByRole('button', { name: `Cancel order ${orderId}` }))
+    await user.click(within(firstRow).getByRole('button', { name: 'Yes, cancel' }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('rowheader', { name: orderId })).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('rowheader', { name: nextOrderId })).toHaveFocus()
+  })
+
+  it('leaves focus alone on a later page change when the cancelled order stayed in the list', async () => {
+    const user = userEvent.setup()
+    renderOrdersPage('/orders')
+
+    const orderRows = await findOrderRows()
+    const confirmedRow = orderRows.find((row) => statusOf(row) === 'Confirmed')
+    if (!confirmedRow) {
+      throw new Error('Expected a confirmed order on the first page')
+    }
+    const orderId = within(confirmedRow).getByRole('rowheader').textContent ?? ''
+
+    await user.click(within(confirmedRow).getByRole('button', { name: `Cancel order ${orderId}` }))
+    await user.click(within(confirmedRow).getByRole('button', { name: 'Yes, cancel' }))
+
+    await waitFor(() => expect(getOrders).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(statusOf(confirmedRow)).toBe('Cancelled'))
+    expect(within(confirmedRow).getByRole('rowheader', { name: orderId })).toHaveFocus()
+
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+    })
+    const pagination = screen.getByRole('navigation', { name: 'Pagination' })
+    fireEvent.click(within(pagination).getByRole('button', { name: 'Next' }))
+
+    await waitFor(() => expect(pagination).toHaveTextContent('Page 2 of 5'))
+    await waitFor(() =>
+      expect(screen.queryByRole('rowheader', { name: orderId })).not.toBeInTheDocument(),
+    )
+    expect(document.body).toHaveFocus()
   })
 
   it('marks an order cancelled after confirming, without reloading the list', async () => {

@@ -5,6 +5,7 @@ import Cart from '../components/Cart'
 import LoadingMessage from '../components/LoadingMessage'
 import OrderConfirmation from '../components/OrderConfirmation'
 import OrderForm from '../components/OrderForm'
+import PageHeading from '../components/PageHeading'
 import QueryError from '../components/QueryError'
 import type { OrderFormValues } from '../lib/orderFormSchema'
 import { toCreateOrderRequest } from '../lib/toCreateOrderRequest'
@@ -22,6 +23,7 @@ function CheckoutPage() {
   const clearPlacedOrder = useLastOrderStore((lastOrder) => lastOrder.clearPlacedOrder)
   const templesQuery = useQuery({ queryKey: ['temples'], queryFn: getTemples })
   const orderInFlightRef = useRef(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const placeOrderMutation = useMutation({
     mutationKey: CREATE_ORDER_MUTATION_KEY,
     mutationFn: createOrder,
@@ -54,6 +56,11 @@ function CheckoutPage() {
     placeOrderMutation.mutate(toCreateOrderRequest({ templeId, lines }, values))
   }
 
+  function focusHeadingAndRetry() {
+    headingRef.current?.focus()
+    void templesQuery.refetch()
+  }
+
   function renderTempleNameState(): ReactNode {
     if (!cartHasLines || templesQuery.data) {
       return null
@@ -61,7 +68,7 @@ function CheckoutPage() {
     return templesFailed ? (
       <QueryError
         message="Could not load the temple name."
-        onRetry={() => void templesQuery.refetch()}
+        onRetry={focusHeadingAndRetry}
       />
     ) : (
       <LoadingMessage message="Loading the temple name…" />
@@ -71,7 +78,7 @@ function CheckoutPage() {
   if (placedOrder) {
     return (
       <section className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Checkout</h1>
+        <PageHeading ref={headingRef}>Checkout</PageHeading>
         <OrderConfirmation
           order={placedOrder}
           templeName={templeNameFor(placedOrder.templeId)}
@@ -83,12 +90,12 @@ function CheckoutPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Checkout</h1>
+      <PageHeading ref={headingRef}>Checkout</PageHeading>
       {renderTempleNameState()}
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Cart templeName={templeNameFor(templeId)} isLocked={isPlacingOrder} />
         {cartHasLines && (
-          <section aria-labelledby="devotee-details-heading" className="flex flex-col gap-4">
+          <section aria-labelledby="devotee-details-heading" className="flex min-w-0 flex-col gap-4">
             <h2 id="devotee-details-heading" className="text-xl font-semibold">
               Devotee details
             </h2>

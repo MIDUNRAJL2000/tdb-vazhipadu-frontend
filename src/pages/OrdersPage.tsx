@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { getOrders } from '../api/client'
 import OrderFilters from '../components/OrderFilters'
 import OrdersTable from '../components/OrdersTable'
+import PageHeading from '../components/PageHeading'
 import Pagination from '../components/Pagination'
 import QueryError from '../components/QueryError'
 import {
@@ -17,6 +18,15 @@ import {
   withoutFilters,
 } from '../lib/ordersSearchParams'
 
+type CancelledOrderPosition = {
+  orderId: string
+  rowIndex: number
+}
+
+function isFocusLost(): boolean {
+  return document.activeElement === null || document.activeElement === document.body
+}
+
 function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const query = readOrdersQuery(searchParams)
@@ -26,6 +36,10 @@ function OrdersPage() {
   const location = useLocation()
   const navigationType = useNavigationType()
   const [syncedLocationKey, setSyncedLocationKey] = useState(location.key)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const statusSelectRef = useRef<HTMLSelectElement>(null)
+  const resultsRef = useRef<HTMLDivElement>(null)
+  const cancelledOrderRef = useRef<CancelledOrderPosition | null>(null)
 
   if (location.key !== syncedLocationKey) {
     setSyncedLocationKey(location.key)
@@ -51,6 +65,26 @@ function OrdersPage() {
     }
   }, [isPageOutOfRange, pageCount, setSearchParams])
 
+  useEffect(() => {
+    const cancelledOrder = cancelledOrderRef.current
+    if (!cancelledOrder || !ordersPage) {
+      return
+    }
+    if (ordersPage.items.some((order) => order.id === cancelledOrder.orderId)) {
+      return
+    }
+    cancelledOrderRef.current = null
+    if (!isFocusLost()) {
+      return
+    }
+    const rowHeaders = resultsRef.current?.querySelectorAll<HTMLElement>('th[scope="row"]') ?? []
+    const focusTarget =
+      rowHeaders.length > 0
+        ? rowHeaders[Math.min(cancelledOrder.rowIndex, rowHeaders.length - 1)]
+        : headingRef.current
+    focusTarget?.focus()
+  }, [ordersPage])
+
   function changeFilter(param: OrderFilterParam, value: string) {
     if (param === 'date') {
       setDateInput(value)
@@ -72,8 +106,22 @@ function OrdersPage() {
     setSearchParams((current) => withPage(current, nextPage))
   }
 
-  function clearFilters() {
+  function clearFiltersAndFocusStatus() {
     setSearchParams((current) => withoutFilters(current))
+    statusSelectRef.current?.focus()
+  }
+
+  function focusHeadingAndRetry() {
+    headingRef.current?.focus()
+    void ordersQuery.refetch()
+  }
+
+  function rememberCancelledOrder(orderId: string) {
+    if (query.status !== 'confirmed') {
+      return
+    }
+    const rowIndex = ordersPage?.items.findIndex((order) => order.id === orderId) ?? 0
+    cancelledOrderRef.current = { orderId, rowIndex: Math.max(rowIndex, 0) }
   }
 
   function renderResults() {
@@ -81,7 +129,7 @@ function OrdersPage() {
       return (
         <QueryError
           message={`Could not load orders. ${ordersQuery.error.message}`}
-          onRetry={() => void ordersQuery.refetch()}
+          onRetry={focusHeadingAndRetry}
         />
       )
     }
@@ -90,13 +138,13 @@ function OrdersPage() {
     }
     if (ordersPage.total === 0) {
       return (
-        <div className="space-y-3 rounded border border-stone-200 bg-white p-4">
+        <div className="space-y-3 rounded border border-stone-300 bg-white p-4">
           <p>{hasOrderFilters(query) ? 'No orders match these filters' : 'No orders yet'}</p>
           {hasOrderFilters(query) && (
             <button
               type="button"
-              onClick={clearFilters}
-              className="rounded bg-amber-800 px-3 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+              onClick={clearFiltersAndFocusStatus}
+              className="min-h-11 rounded bg-amber-800 px-4 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
             >
               Clear filters
             </button>
@@ -105,8 +153,8 @@ function OrdersPage() {
       )
     }
     return (
-      <div className="space-y-4" aria-busy={ordersQuery.isPlaceholderData}>
-        <OrdersTable orders={ordersPage.items} />
+      <div ref={resultsRef} className="space-y-4" aria-busy={ordersQuery.isPlaceholderData}>
+        <OrdersTable orders={ordersPage.items} onOrderCancelled={rememberCancelledOrder} />
         <Pagination page={page} pageCount={pageCount} onPageChange={changePage} />
       </div>
     )
@@ -114,8 +162,9 @@ function OrdersPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Orders</h1>
+      <PageHeading ref={headingRef}>Orders</PageHeading>
       <OrderFilters
+        statusSelectRef={statusSelectRef}
         values={{ status: query.status ?? '', date: dateInput, phone: phoneInput }}
         onFilterChange={changeFilter}
       />
