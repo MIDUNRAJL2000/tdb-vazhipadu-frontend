@@ -95,6 +95,22 @@ describe('OfferingsPage', () => {
     expect(within(await findOfferingList()).getByRole('heading', { name: 'Archana' })).toBeInTheDocument()
   })
 
+  it('moves focus to the search box when Clear search is pressed and disappears', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<OfferingsPage />)
+    await findOfferingList()
+
+    await user.type(screen.getByLabelText('Search offerings'), 'zzz')
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Clear search' })).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+
+    await findOfferingList()
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Search offerings')).toHaveFocus()
+  })
+
   it('announces the result count in one status line that stays mounted while typing', async () => {
     const user = userEvent.setup()
     renderWithProviders(<OfferingsPage />)
@@ -196,6 +212,7 @@ describe('OfferingsPage', () => {
     const list = await findOfferingList()
     expect(within(list).getByRole('heading', { name: 'Pushpanjali' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Offerings' })).toHaveFocus()
   })
 
   it('keeps the loaded offerings on screen when a background refresh fails', async () => {
@@ -243,6 +260,7 @@ describe('OfferingsPage', () => {
     const list = await findOfferingList()
     expect(within(list).getByRole('heading', { name: 'Palpayasam' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Offerings' })).toHaveFocus()
   })
 
   it('adds active offerings to the cart and offers no add button for inactive ones', async () => {

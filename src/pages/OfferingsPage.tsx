@@ -1,11 +1,12 @@
 import { skipToken, useQuery } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { getOfferings, getTemples } from '../api/client'
 import type { Offering } from '../api/types'
 import LoadingMessage from '../components/LoadingMessage'
 import OfferingResults from '../components/OfferingResults'
 import OfferingSearch from '../components/OfferingSearch'
+import PageHeading from '../components/PageHeading'
 import QueryError from '../components/QueryError'
 import ReplaceCartPrompt from '../components/ReplaceCartPrompt'
 import TempleSelect from '../components/TempleSelect'
@@ -26,6 +27,8 @@ function OfferingsPage() {
   const cartHasLines = useCartStore((cart) => cart.lines.length > 0)
   const addOffering = useCartStore((cart) => cart.addOffering)
   const clearPlacedOrder = useLastOrderStore((lastOrder) => lastOrder.clearPlacedOrder)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   if (urlSearchText !== lastSeenUrlSearchText) {
     setLastSeenUrlSearchText(urlSearchText)
@@ -92,6 +95,16 @@ function OfferingsPage() {
     updateSearchParam(SEARCH_PARAM, text, true)
   }
 
+  function clearSearchAndFocusSearchBox() {
+    changeSearchText('')
+    searchInputRef.current?.focus()
+  }
+
+  function focusHeadingAndRetry(query: { refetch: () => Promise<unknown> }) {
+    headingRef.current?.focus()
+    void query.refetch()
+  }
+
   const offerings = offeringsQuery.data
   const offeringsFailed = offeringsQuery.isError && !offeringsQuery.isFetching
   const templesFailed = templesQuery.isError && !templesQuery.isFetching
@@ -112,7 +125,7 @@ function OfferingsPage() {
       return offeringsFailed ? (
         <QueryError
           message="Could not load offerings."
-          onRetry={() => void offeringsQuery.refetch()}
+          onRetry={() => focusHeadingAndRetry(offeringsQuery)}
         />
       ) : null
     }
@@ -121,13 +134,13 @@ function OfferingsPage() {
         {offeringsFailed && (
           <QueryError
             message="Could not refresh offerings."
-            onRetry={() => void offeringsQuery.refetch()}
+            onRetry={() => focusHeadingAndRetry(offeringsQuery)}
           />
         )}
         <OfferingResults
           offerings={offerings}
           matchingOfferings={matchingOfferings}
-          onClearSearch={() => changeSearchText('')}
+          onClearSearch={clearSearchAndFocusSearchBox}
           onAddToCart={requestAddToCart}
         />
       </>
@@ -139,7 +152,7 @@ function OfferingsPage() {
       return templesFailed ? (
         <QueryError
           message="Could not load temples."
-          onRetry={() => void templesQuery.refetch()}
+          onRetry={() => focusHeadingAndRetry(templesQuery)}
         />
       ) : (
         <LoadingMessage message="Loading temples…" />
@@ -153,21 +166,22 @@ function OfferingsPage() {
         {templesFailed && (
           <QueryError
             message="Could not refresh temples."
-            onRetry={() => void templesQuery.refetch()}
+            onRetry={() => focusHeadingAndRetry(templesQuery)}
           />
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TempleSelect
             temples={temples}
             selectedTempleId={selectedTempleId}
             onTempleChange={changeTemple}
           />
           <OfferingSearch
+            ref={searchInputRef}
             searchText={searchText}
             onSearchTextChange={changeSearchText}
           />
         </div>
-        <p role="status" className="text-stone-600">
+        <p role="status" className="text-stone-700">
           {describeOfferings()}
         </p>
         {offeringAwaitingReplace && (
@@ -187,7 +201,7 @@ function OfferingsPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Offerings</h1>
+      <PageHeading ref={headingRef}>Offerings</PageHeading>
       {renderContent()}
     </section>
   )
