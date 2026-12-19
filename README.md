@@ -71,4 +71,4 @@ Tests sit next to the file they test as `Name.test.tsx`.
 
 - P4 Orders list: https://github.com/MIDUNRAJL2000/tdb-vazhipadu-frontend/pull/7
 
-- P5 Mobile and accessibility: pending
+- P5 Mobile and accessibility: https://github.com/MIDUNRAJL2000/tdb-vazhipadu-frontend/pull/10
