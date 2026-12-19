@@ -5,9 +5,10 @@ const columnHeadings = ['Order', 'Offering date', 'Devotee', 'Offerings', 'Total
 
 type OrdersTableProps = {
   orders: Order[]
+  onOrderCancelled: (orderId: string) => void
 }
 
-function OrdersTable({ orders }: OrdersTableProps) {
+function OrdersTable({ orders, onOrderCancelled }: OrdersTableProps) {
   return (
     <div className="overflow-x-auto rounded border border-stone-200 bg-white">
       <table className="w-full text-left">
@@ -27,7 +28,7 @@ function OrdersTable({ orders }: OrdersTableProps) {
         </thead>
         <tbody>
           {orders.map((order) => (
-            <OrderRow key={order.id} order={order} />
+            <OrderRow key={order.id} order={order} onCancelled={onOrderCancelled} />
           ))}
         </tbody>
       </table>

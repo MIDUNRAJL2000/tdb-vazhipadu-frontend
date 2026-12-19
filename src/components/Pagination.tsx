@@ -1,5 +1,5 @@
 const buttonClassName =
-  'rounded border border-stone-400 bg-white px-3 py-2 font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 disabled:cursor-not-allowed disabled:opacity-50'
+  'min-h-11 rounded border border-stone-500 bg-white px-4 py-2 font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 aria-disabled:cursor-not-allowed aria-disabled:border-stone-300 aria-disabled:bg-stone-100 aria-disabled:text-stone-700'
 
 type PaginationProps = {
   page: number
@@ -8,12 +8,27 @@ type PaginationProps = {
 }
 
 function Pagination({ page, pageCount, onPageChange }: PaginationProps) {
+  const isFirstPage = page <= 1
+  const isLastPage = page >= pageCount
+
+  function goToPreviousPage() {
+    if (!isFirstPage) {
+      onPageChange(page - 1)
+    }
+  }
+
+  function goToNextPage() {
+    if (!isLastPage) {
+      onPageChange(page + 1)
+    }
+  }
+
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-3">
+    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3">
       <button
         type="button"
-        onClick={() => onPageChange(page - 1)}
-        disabled={page <= 1}
+        onClick={goToPreviousPage}
+        aria-disabled={isFirstPage}
         className={buttonClassName}
       >
         Previous
@@ -23,8 +38,8 @@ function Pagination({ page, pageCount, onPageChange }: PaginationProps) {
       </p>
       <button
         type="button"
-        onClick={() => onPageChange(page + 1)}
-        disabled={page >= pageCount}
+        onClick={goToNextPage}
+        aria-disabled={isLastPage}
         className={buttonClassName}
       >
         Next

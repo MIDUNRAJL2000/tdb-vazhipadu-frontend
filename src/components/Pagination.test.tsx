@@ -16,10 +16,22 @@ describe('Pagination', () => {
     expect(onPageChange.mock.calls).toEqual([[3], [1]])
   })
 
-  it('disables the buttons at the ends', () => {
-    render(<Pagination page={1} pageCount={1} onPageChange={vi.fn()} />)
+  it('marks the buttons at the ends unavailable but keeps them focusable', async () => {
+    const user = userEvent.setup()
+    const onPageChange = vi.fn()
+    render(<Pagination page={1} pageCount={1} onPageChange={onPageChange} />)
 
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    const previousButton = screen.getByRole('button', { name: 'Previous' })
+    const nextButton = screen.getByRole('button', { name: 'Next' })
+    expect(previousButton).toHaveAttribute('aria-disabled', 'true')
+    expect(nextButton).toHaveAttribute('aria-disabled', 'true')
+
+    await user.tab()
+    await user.keyboard('{Enter}')
+    await user.tab()
+    await user.keyboard('{Enter}')
+
+    expect(nextButton).toHaveFocus()
+    expect(onPageChange).not.toHaveBeenCalled()
   })
 })

@@ -23,7 +23,7 @@ function renderRow(rowOrder: Order) {
   renderWithProviders(
     <table>
       <tbody>
-        <OrderRow order={rowOrder} />
+        <OrderRow order={rowOrder} onCancelled={vi.fn()} />
       </tbody>
     </table>,
   )

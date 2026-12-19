@@ -11,13 +11,15 @@ function describeOfferings(order: Order): string {
 
 type OrderRowProps = {
   order: Order
+  onCancelled: (orderId: string) => void
 }
 
-function OrderRow({ order }: OrderRowProps) {
+function OrderRow({ order, onCancelled }: OrderRowProps) {
   const rowHeaderRef = useRef<HTMLTableCellElement>(null)
 
-  function focusRowHeader() {
+  function focusRowHeaderAndReport() {
     rowHeaderRef.current?.focus()
+    onCancelled(order.id)
   }
 
   return (
@@ -44,7 +46,7 @@ function OrderRow({ order }: OrderRowProps) {
       </td>
       <td className="px-3 py-3">
         {order.status === 'confirmed' && (
-          <CancelOrderButton orderId={order.id} onCancelled={focusRowHeader} />
+          <CancelOrderButton orderId={order.id} onCancelled={focusRowHeaderAndReport} />
         )}
       </td>
     </tr>

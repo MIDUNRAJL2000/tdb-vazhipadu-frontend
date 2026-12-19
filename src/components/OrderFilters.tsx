@@ -1,16 +1,17 @@
-import { useId } from 'react'
+import { useId, type Ref } from 'react'
 import { orderStatusLabels, orderStatuses } from '../lib/orderStatus'
 import type { OrderFilterParam, OrderFilterValues } from '../lib/ordersSearchParams'
 
 const fieldClassName =
-  'w-full rounded border border-stone-400 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800'
+  'min-h-11 w-full rounded border border-stone-500 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800'
 
 type OrderFiltersProps = {
   values: OrderFilterValues
   onFilterChange: (param: OrderFilterParam, value: string) => void
+  statusSelectRef?: Ref<HTMLSelectElement>
 }
 
-function OrderFilters({ values, onFilterChange }: OrderFiltersProps) {
+function OrderFilters({ values, onFilterChange, statusSelectRef }: OrderFiltersProps) {
   const statusId = useId()
   const dateId = useId()
   const phoneId = useId()
@@ -20,13 +21,14 @@ function OrderFilters({ values, onFilterChange }: OrderFiltersProps) {
       role="search"
       aria-label="Filter orders"
       onSubmit={(event) => event.preventDefault()}
-      className="grid gap-3 sm:grid-cols-3"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
     >
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1">
         <label htmlFor={statusId} className="block font-medium">
           Status
         </label>
         <select
+          ref={statusSelectRef}
           id={statusId}
           value={values.status}
           onChange={(event) => onFilterChange('status', event.target.value)}
@@ -40,7 +42,7 @@ function OrderFilters({ values, onFilterChange }: OrderFiltersProps) {
           ))}
         </select>
       </div>
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1">
         <label htmlFor={dateId} className="block font-medium">
           Offering date
         </label>
@@ -52,7 +54,7 @@ function OrderFilters({ values, onFilterChange }: OrderFiltersProps) {
           className={fieldClassName}
         />
       </div>
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1">
         <label htmlFor={phoneId} className="block font-medium">
           Phone number
         </label>
