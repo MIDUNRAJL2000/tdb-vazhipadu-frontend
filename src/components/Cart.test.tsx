@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useCartStore } from '../store/cartStore'
 import { renderWithProviders } from '../test/renderWithProviders'
@@ -44,7 +44,10 @@ describe('Cart', () => {
 
     await user.click(screen.getByRole('button', { name: 'Decrease quantity of Archana' }))
     expect(screen.getByLabelText('Quantity of Archana')).toHaveValue(1)
-    expect(screen.getByRole('button', { name: 'Decrease quantity of Archana' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Decrease quantity of Archana' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
 
     const pushpanjaliQuantity = screen.getByLabelText('Quantity of Pushpanjali')
     await user.clear(pushpanjaliQuantity)
@@ -55,13 +58,64 @@ describe('Cart', () => {
     await user.type(pushpanjaliQuantity, '40')
     await user.tab()
     expect(pushpanjaliQuantity).toHaveValue(10)
-    expect(screen.getByRole('button', { name: 'Increase quantity of Pushpanjali' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Increase quantity of Pushpanjali' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
 
     await user.clear(pushpanjaliQuantity)
     await user.type(pushpanjaliQuantity, '0')
     await user.tab()
     expect(pushpanjaliQuantity).toHaveValue(1)
     expect(cartLine('Pushpanjali')).toBeDefined()
+  })
+
+  it('keeps focus on + when the keyboard raises a quantity to 10', async () => {
+    const user = userEvent.setup()
+    useCartStore.setState({
+      templeId: 'sabarimala',
+      lines: [{ offeringId: 'sabarimala-2', name: 'Archana', unitPrice: 50, quantity: 8 }],
+    })
+    renderWithProviders(<Cart />)
+    const increaseButton = screen.getByRole('button', { name: 'Increase quantity of Archana' })
+
+    act(() => increaseButton.focus())
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+
+    expect(screen.getByLabelText('Quantity of Archana')).toHaveValue(10)
+    expect(increaseButton).toHaveFocus()
+    expect(increaseButton).toBeEnabled()
+    expect(increaseButton).toHaveAttribute('aria-disabled', 'true')
+
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByLabelText('Quantity of Archana')).toHaveValue(10)
+    expect(increaseButton).toHaveFocus()
+  })
+
+  it('keeps focus on − when the keyboard lowers a quantity to 1', async () => {
+    const user = userEvent.setup()
+    useCartStore.setState({
+      templeId: 'sabarimala',
+      lines: [{ offeringId: 'sabarimala-2', name: 'Archana', unitPrice: 50, quantity: 3 }],
+    })
+    renderWithProviders(<Cart />)
+    const decreaseButton = screen.getByRole('button', { name: 'Decrease quantity of Archana' })
+
+    act(() => decreaseButton.focus())
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+
+    expect(screen.getByLabelText('Quantity of Archana')).toHaveValue(1)
+    expect(decreaseButton).toHaveFocus()
+    expect(decreaseButton).toBeEnabled()
+    expect(decreaseButton).toHaveAttribute('aria-disabled', 'true')
+
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByLabelText('Quantity of Archana')).toHaveValue(1)
+    expect(decreaseButton).toHaveFocus()
   })
 
   it('removes lines and shows an empty message once the last one is gone', async () => {

@@ -14,7 +14,7 @@ type CartLineProps = {
 }
 
 const stepButtonClassName =
-  'flex size-10 items-center justify-center rounded border border-stone-400 bg-white text-lg font-semibold hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:cursor-not-allowed disabled:text-stone-400'
+  'flex size-10 items-center justify-center rounded border border-stone-400 bg-white text-lg font-semibold hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-not-allowed aria-disabled:text-stone-500 aria-disabled:hover:bg-white'
 
 function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
   const quantityInputId = useId()
@@ -24,6 +24,21 @@ function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
   if (line.quantity !== lastSeenQuantity) {
     setLastSeenQuantity(line.quantity)
     setQuantityText(String(line.quantity))
+  }
+
+  const atMinimum = line.quantity <= MIN_LINE_QUANTITY
+  const atMaximum = line.quantity >= MAX_LINE_QUANTITY
+
+  function decreaseUnlessAtMinimum() {
+    if (!atMinimum) {
+      onQuantityChange(line.offeringId, line.quantity - 1)
+    }
+  }
+
+  function increaseUnlessAtMaximum() {
+    if (!atMaximum) {
+      onQuantityChange(line.offeringId, line.quantity + 1)
+    }
   }
 
   function changeQuantityText(text: string) {
@@ -49,8 +64,8 @@ function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
             <button
               type="button"
               aria-label={`Decrease quantity of ${line.name}`}
-              onClick={() => onQuantityChange(line.offeringId, line.quantity - 1)}
-              disabled={line.quantity <= MIN_LINE_QUANTITY}
+              onClick={decreaseUnlessAtMinimum}
+              aria-disabled={atMinimum}
               className={stepButtonClassName}
             >
               −
@@ -70,8 +85,8 @@ function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
             <button
               type="button"
               aria-label={`Increase quantity of ${line.name}`}
-              onClick={() => onQuantityChange(line.offeringId, line.quantity + 1)}
-              disabled={line.quantity >= MAX_LINE_QUANTITY}
+              onClick={increaseUnlessAtMaximum}
+              aria-disabled={atMaximum}
               className={stepButtonClassName}
             >
               +
