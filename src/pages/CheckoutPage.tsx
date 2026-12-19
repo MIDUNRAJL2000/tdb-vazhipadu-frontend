@@ -13,13 +13,13 @@ import { useCartStore } from '../store/cartStore'
 function CheckoutPage() {
   const templeId = useCartStore((cart) => cart.templeId)
   const lines = useCartStore((cart) => cart.lines)
-  const clearCart = useCartStore((cart) => cart.clearCart)
+  const removeOrderedLines = useCartStore((cart) => cart.removeOrderedLines)
   const templesQuery = useQuery({ queryKey: ['temples'], queryFn: getTemples })
   const orderInFlightRef = useRef(false)
   const placeOrderMutation = useMutation({
     mutationFn: createOrder,
     retry: 0,
-    onSuccess: () => clearCart(),
+    onSuccess: (_order, request) => removeOrderedLines(request.templeId, request.lines),
     onSettled: () => {
       orderInFlightRef.current = false
     },

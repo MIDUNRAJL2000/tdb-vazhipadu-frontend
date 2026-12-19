@@ -22,6 +22,13 @@ const archana: Offering = {
   price: 50,
   active: true,
 }
+const ganapathiHomam: Offering = {
+  id: 'sabarimala-4',
+  templeId: 'sabarimala',
+  name: 'Ganapathi Homam',
+  price: 300,
+  active: true,
+}
 const padiPooja: Offering = {
   id: 'sabarimala-10',
   templeId: 'sabarimala',
@@ -90,7 +97,7 @@ describe('cartStore', () => {
     ])
   })
 
-  it('forgets the temple once the last line is removed or the cart is cleared', () => {
+  it('forgets the temple once the last line is removed', () => {
     cart().addOffering(pushpanjali)
     cart().addOffering(archana)
 
@@ -100,10 +107,50 @@ describe('cartStore', () => {
 
     cart().removeOffering(archana.id)
     expect(cart()).toMatchObject(emptyCart)
+  })
 
+  it('empties the cart and forgets the temple once every ordered line is removed', () => {
+    cart().addOffering(pushpanjali)
+    cart().addOffering(pushpanjali)
     cart().addOffering(archana)
-    cart().clearCart()
+
+    cart().removeOrderedLines('sabarimala', [
+      { offeringId: pushpanjali.id, quantity: 2 },
+      { offeringId: archana.id, quantity: 1 },
+    ])
+
     expect(cart()).toMatchObject(emptyCart)
+  })
+
+  it('keeps lines and quantities added after the order was sent', () => {
+    cart().addOffering(pushpanjali)
+    cart().addOffering(pushpanjali)
+    cart().addOffering(archana)
+    const orderedLines = [
+      { offeringId: pushpanjali.id, quantity: 2 },
+      { offeringId: archana.id, quantity: 1 },
+    ]
+    cart().addOffering(pushpanjali)
+    cart().addOffering(ganapathiHomam)
+
+    cart().removeOrderedLines('sabarimala', orderedLines)
+
+    expect(cart().templeId).toBe('sabarimala')
+    expect(cart().lines).toEqual([
+      { offeringId: 'sabarimala-1', name: 'Pushpanjali', unitPrice: 30, quantity: 1 },
+      { offeringId: 'sabarimala-4', name: 'Ganapathi Homam', unitPrice: 300, quantity: 1 },
+    ])
+  })
+
+  it('keeps a cart for another temple when an earlier order succeeds', () => {
+    cart().addOffering(ettumanoorDhara)
+
+    cart().removeOrderedLines('sabarimala', [{ offeringId: pushpanjali.id, quantity: 2 }])
+
+    expect(cart().templeId).toBe('ettumanoor')
+    expect(cart().lines).toEqual([
+      { offeringId: 'ettumanoor-3', name: 'Dhara', unitPrice: 150, quantity: 1 },
+    ])
   })
 
   it('saves the cart to localStorage and restores it on rehydration', async () => {

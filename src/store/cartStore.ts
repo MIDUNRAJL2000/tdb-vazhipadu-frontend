@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Offering } from '../api/types'
+import type { CreateOrderLine, Offering } from '../api/types'
 
 export const CART_STORAGE_KEY = 'vazhipadu-cart'
 export const MIN_LINE_QUANTITY = 1
@@ -22,7 +22,7 @@ type CartActions = {
   addOffering: (offering: Offering) => void
   setQuantity: (offeringId: string, quantity: number) => void
   removeOffering: (offeringId: string) => void
-  clearCart: () => void
+  removeOrderedLines: (templeId: string, orderedLines: CreateOrderLine[]) => void
 }
 
 type CartState = CartContents & CartActions
@@ -72,6 +72,24 @@ function removeOfferingFromCart(cart: CartContents, offeringId: string): CartCon
   return lines.length === 0 ? emptyCart : { templeId: cart.templeId, lines }
 }
 
+function removeOrderedLinesFromCart(
+  cart: CartContents,
+  templeId: string,
+  orderedLines: CreateOrderLine[],
+): CartContents {
+  if (cart.templeId !== templeId) {
+    return cart
+  }
+  const lines = cart.lines.flatMap((line) => {
+    const orderedQuantity = orderedLines
+      .filter((orderedLine) => orderedLine.offeringId === line.offeringId)
+      .reduce((total, orderedLine) => total + orderedLine.quantity, 0)
+    const quantityLeft = line.quantity - orderedQuantity
+    return quantityLeft > 0 ? [{ ...line, quantity: quantityLeft }] : []
+  })
+  return lines.length === 0 ? emptyCart : { templeId: cart.templeId, lines }
+}
+
 export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
@@ -86,7 +104,8 @@ export const useCartStore = create<CartState>()(
           ),
         })),
       removeOffering: (offeringId) => set((cart) => removeOfferingFromCart(cart, offeringId)),
-      clearCart: () => set(emptyCart),
+      removeOrderedLines: (templeId, orderedLines) =>
+        set((cart) => removeOrderedLinesFromCart(cart, templeId, orderedLines)),
     }),
     {
       name: CART_STORAGE_KEY,
