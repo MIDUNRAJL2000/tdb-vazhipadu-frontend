@@ -3,28 +3,18 @@ import OfferingList from './OfferingList'
 
 type OfferingResultsProps = {
   offerings: Offering[]
-  searchText: string
+  matchingOfferings: Offering[]
   onClearSearch: () => void
 }
 
-function matchesSearch(offering: Offering, normalizedSearchText: string): boolean {
-  return offering.name.toLowerCase().includes(normalizedSearchText)
-}
-
-function OfferingResults({ offerings, searchText, onClearSearch }: OfferingResultsProps) {
-  const normalizedSearchText = searchText.trim().toLowerCase()
-  const matchingOfferings = offerings.filter((offering) =>
-    matchesSearch(offering, normalizedSearchText),
-  )
-
+function OfferingResults({ offerings, matchingOfferings, onClearSearch }: OfferingResultsProps) {
   if (offerings.length === 0) {
-    return <p>This temple has no offerings yet.</p>
+    return null
   }
 
   if (matchingOfferings.length === 0) {
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        <p>No offerings match "{searchText.trim()}"</p>
+      <div>
         <button
           type="button"
           onClick={onClearSearch}

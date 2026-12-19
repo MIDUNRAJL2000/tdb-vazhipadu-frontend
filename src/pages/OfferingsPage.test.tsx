@@ -80,13 +80,32 @@ describe('OfferingsPage', () => {
 
     await user.type(screen.getByLabelText('Search offerings'), 'zzz')
 
-    expect(screen.getByText('No offerings match "zzz"')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('No offerings match "zzz"')
     expect(screen.queryByRole('list', { name: 'Offerings' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Clear search' }))
 
     expect(screen.getByLabelText('Search offerings')).toHaveValue('')
     expect(within(await findOfferingList()).getByRole('heading', { name: 'Archana' })).toBeInTheDocument()
+  })
+
+  it('announces the result count in one status line that stays mounted while typing', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<OfferingsPage />)
+    const list = await findOfferingList()
+    const offeringCount = within(list).getAllByRole('listitem').length
+    const resultStatus = screen.getByRole('status')
+    expect(resultStatus).toHaveTextContent(`${offeringCount} offerings`)
+
+    await user.type(screen.getByLabelText('Search offerings'), 'push')
+
+    expect(screen.getByRole('status')).toBe(resultStatus)
+    expect(resultStatus).toHaveTextContent(`2 of ${offeringCount} offerings match "push"`)
+
+    await user.type(screen.getByLabelText('Search offerings'), 'zzz')
+
+    expect(screen.getByRole('status')).toBe(resultStatus)
+    expect(resultStatus).toHaveTextContent('No offerings match "pushzzz"')
   })
 
   it('marks inactive offerings as not available for booking', async () => {

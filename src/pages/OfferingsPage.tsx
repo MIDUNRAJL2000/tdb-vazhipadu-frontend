@@ -7,6 +7,7 @@ import OfferingResults from '../components/OfferingResults'
 import OfferingSearch from '../components/OfferingSearch'
 import QueryError from '../components/QueryError'
 import TempleSelect from '../components/TempleSelect'
+import { describeOfferingResults, filterOfferingsByName } from '../lib/offeringSearch'
 
 const TEMPLE_PARAM = 'temple'
 const SEARCH_PARAM = 'q'
@@ -53,8 +54,27 @@ function OfferingsPage() {
     updateSearchParam(SEARCH_PARAM, text, true)
   }
 
+  const offeringsFailed = offeringsQuery.isError && !offeringsQuery.isFetching
+  const matchingOfferings = offeringsQuery.isSuccess
+    ? filterOfferingsByName(offeringsQuery.data, searchText)
+    : []
+
+  function describeOfferings(): string {
+    if (offeringsFailed) {
+      return ''
+    }
+    if (!offeringsQuery.isSuccess) {
+      return 'Loading offerings…'
+    }
+    return describeOfferingResults(
+      offeringsQuery.data.length,
+      matchingOfferings.length,
+      searchText,
+    )
+  }
+
   function renderOfferings(): ReactNode {
-    if (offeringsQuery.isError && !offeringsQuery.isFetching) {
+    if (offeringsFailed) {
       return (
         <QueryError
           message="Could not load offerings."
@@ -63,12 +83,12 @@ function OfferingsPage() {
       )
     }
     if (!offeringsQuery.isSuccess) {
-      return <LoadingMessage message="Loading offerings…" />
+      return null
     }
     return (
       <OfferingResults
         offerings={offeringsQuery.data}
-        searchText={searchText}
+        matchingOfferings={matchingOfferings}
         onClearSearch={() => changeSearchText('')}
       />
     )
@@ -102,6 +122,9 @@ function OfferingsPage() {
             onSearchTextChange={changeSearchText}
           />
         </div>
+        <p role="status" className="text-stone-600">
+          {describeOfferings()}
+        </p>
         {renderOfferings()}
       </>
     )
