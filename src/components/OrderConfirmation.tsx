@@ -7,9 +7,10 @@ import { formatRupees } from '../lib/formatRupees'
 type OrderConfirmationProps = {
   order: Order
   templeName?: string
+  onBookAnotherOffering: () => void
 }
 
-function OrderConfirmation({ order, templeName }: OrderConfirmationProps) {
+function OrderConfirmation({ order, templeName, onBookAnotherOffering }: OrderConfirmationProps) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -54,6 +55,7 @@ function OrderConfirmation({ order, templeName }: OrderConfirmationProps) {
       </ul>
       <Link
         to="/"
+        onClick={onBookAnotherOffering}
         className="self-start rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
       >
         Book another offering

@@ -195,6 +195,8 @@ describe('CheckoutPage', () => {
 
     await user.click(screen.getByRole('link', { name: 'Book another offering' }))
     expect(await screen.findByRole('list', { name: 'Offerings' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Cart (0)' }))
+    expect(screen.getByText('Your cart is empty.')).toBeInTheDocument()
   })
 
   it('creates one order when Place order is double clicked', async () => {
@@ -272,5 +274,60 @@ describe('CheckoutPage', () => {
 
     expect(await screen.findByRole('link', { name: 'Cart (0)' })).toBeInTheDocument()
     expect(await countOrders()).toBe(ordersBefore + 1)
+  })
+
+  it('shows the confirmation when the order finishes after the devotee left checkout and came back', async () => {
+    const user = userEvent.setup()
+    await openCheckoutWithPushpanjaliTwiceAndArchanaOnce()
+
+    const offeringDate = formatOfferingDate(addDays(startOfToday(), 7))
+
+    await placeHeldOrderAndLeaveCheckoutAndComeBack(user, offeringDate)
+    orderHold.releaseHeldOrders()
+
+    const heading = await screen.findByRole('heading', { name: 'Order placed' })
+    expect(heading).toHaveFocus()
+    const confirmation = screen.getByRole('region', { name: 'Order placed' })
+    expect(confirmation).toHaveTextContent(/Order number\s*ORD-\d+/)
+    expect(confirmation).toHaveTextContent('Total₹110')
+    expect(screen.getByRole('link', { name: 'Cart (0)' })).toBeInTheDocument()
+  })
+
+  it('keeps an offering added while the order was sending and shows it after the confirmation', async () => {
+    const user = userEvent.setup()
+    await openCheckoutWithPushpanjaliTwiceAndArchanaOnce()
+    await fillDevoteeDetails(user, formatOfferingDate(addDays(startOfToday(), 7)))
+
+    orderHold.isHolding = true
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    await user.click(await screen.findByRole('link', { name: 'Offerings' }))
+    const offerings = await screen.findByRole('list', { name: 'Offerings' })
+    await user.click(within(offerings).getByRole('button', { name: 'Add Neyyabhishekam to cart' }))
+    orderHold.releaseHeldOrders()
+    await user.click(await screen.findByRole('link', { name: 'Cart (1)' }))
+
+    expect(await screen.findByRole('heading', { name: 'Order placed' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Book another offering' }))
+    await user.click(await screen.findByRole('link', { name: 'Cart (1)' }))
+
+    expect(screen.queryByRole('heading', { name: 'Order placed' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Quantity of Neyyabhishekam')).toHaveValue(1)
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeInTheDocument()
+  })
+
+  it('shows the new cart instead of the last confirmation once another offering is added', async () => {
+    const user = userEvent.setup()
+    await openCheckoutWithPushpanjaliTwiceAndArchanaOnce()
+    await fillDevoteeDetails(user, formatOfferingDate(addDays(startOfToday(), 7)))
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    await screen.findByRole('heading', { name: 'Order placed' })
+
+    await user.click(screen.getByRole('link', { name: 'Offerings' }))
+    const offerings = await screen.findByRole('list', { name: 'Offerings' })
+    await user.click(within(offerings).getByRole('button', { name: 'Add Archana to cart' }))
+    await user.click(screen.getByRole('link', { name: 'Cart (1)' }))
+
+    expect(screen.queryByRole('heading', { name: 'Order placed' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Quantity of Archana')).toHaveValue(1)
   })
 })

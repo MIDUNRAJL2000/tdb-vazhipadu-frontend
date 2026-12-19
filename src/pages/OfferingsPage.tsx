@@ -11,6 +11,7 @@ import ReplaceCartPrompt from '../components/ReplaceCartPrompt'
 import TempleSelect from '../components/TempleSelect'
 import { describeOfferingResults, filterOfferingsByName } from '../lib/offeringSearch'
 import { useCartStore } from '../store/cartStore'
+import { useLastOrderStore } from '../store/lastOrderStore'
 
 const TEMPLE_PARAM = 'temple'
 const SEARCH_PARAM = 'q'
@@ -24,6 +25,7 @@ function OfferingsPage() {
   const cartTempleId = useCartStore((cart) => cart.templeId)
   const cartHasLines = useCartStore((cart) => cart.lines.length > 0)
   const addOffering = useCartStore((cart) => cart.addOffering)
+  const clearPlacedOrder = useLastOrderStore((lastOrder) => lastOrder.clearPlacedOrder)
 
   if (urlSearchText !== lastSeenUrlSearchText) {
     setLastSeenUrlSearchText(urlSearchText)
@@ -56,17 +58,22 @@ function OfferingsPage() {
     )
   }
 
+  function startNewBookingWith(offering: Offering) {
+    clearPlacedOrder()
+    addOffering(offering)
+  }
+
   function requestAddToCart(offering: Offering) {
     if (cartHasLines && cartTempleId !== offering.templeId) {
       setOfferingAwaitingReplace(offering)
       return
     }
-    addOffering(offering)
+    startNewBookingWith(offering)
   }
 
   function replaceCartWithAwaitingOffering() {
     if (offeringAwaitingReplace) {
-      addOffering(offeringAwaitingReplace)
+      startNewBookingWith(offeringAwaitingReplace)
     }
     setOfferingAwaitingReplace(null)
   }

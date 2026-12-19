@@ -9,6 +9,7 @@ import QueryError from '../components/QueryError'
 import type { OrderFormValues } from '../lib/orderFormSchema'
 import { toCreateOrderRequest } from '../lib/toCreateOrderRequest'
 import { useCartStore } from '../store/cartStore'
+import { useLastOrderStore } from '../store/lastOrderStore'
 
 const CREATE_ORDER_MUTATION_KEY = ['createOrder']
 
@@ -16,20 +17,25 @@ function CheckoutPage() {
   const templeId = useCartStore((cart) => cart.templeId)
   const lines = useCartStore((cart) => cart.lines)
   const removeOrderedLines = useCartStore((cart) => cart.removeOrderedLines)
+  const placedOrder = useLastOrderStore((lastOrder) => lastOrder.placedOrder)
+  const setPlacedOrder = useLastOrderStore((lastOrder) => lastOrder.setPlacedOrder)
+  const clearPlacedOrder = useLastOrderStore((lastOrder) => lastOrder.clearPlacedOrder)
   const templesQuery = useQuery({ queryKey: ['temples'], queryFn: getTemples })
   const orderInFlightRef = useRef(false)
   const placeOrderMutation = useMutation({
     mutationKey: CREATE_ORDER_MUTATION_KEY,
     mutationFn: createOrder,
     retry: 0,
-    onSuccess: (_order, request) => removeOrderedLines(request.templeId, request.lines),
+    onSuccess: (order, request) => {
+      setPlacedOrder(order)
+      removeOrderedLines(request.templeId, request.lines)
+    },
     onSettled: () => {
       orderInFlightRef.current = false
     },
   })
   const ordersSending = useIsMutating({ mutationKey: CREATE_ORDER_MUTATION_KEY })
   const isPlacingOrder = placeOrderMutation.isPending || ordersSending > 0
-  const placedOrder = placeOrderMutation.data
   const templeNameFor = (id: string | null) =>
     templesQuery.data?.find((temple) => temple.id === id)?.name
   const cartHasLines = templeId !== null && lines.length > 0
@@ -66,7 +72,11 @@ function CheckoutPage() {
     return (
       <section className="flex flex-col gap-6">
         <h1 className="text-2xl font-semibold">Checkout</h1>
-        <OrderConfirmation order={placedOrder} templeName={templeNameFor(placedOrder.templeId)} />
+        <OrderConfirmation
+          order={placedOrder}
+          templeName={templeNameFor(placedOrder.templeId)}
+          onBookAnotherOffering={clearPlacedOrder}
+        />
       </section>
     )
   }
