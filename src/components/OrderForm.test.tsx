@@ -26,10 +26,13 @@ describe('OrderForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Place order' }))
 
-    expect(await screen.findAllByRole('alert')).toHaveLength(fieldMessages.length)
+    const alerts = await screen.findAllByRole('alert')
+    expect(alerts).toHaveLength(fieldMessages.length)
+    const alertIds = alerts.map((alert) => alert.id)
     for (const [label, message] of fieldMessages) {
       const field = screen.getByLabelText(label)
       expect(field).toHaveAttribute('aria-invalid', 'true')
+      expect(alertIds).toContain(field.getAttribute('aria-describedby'))
       expect(field).toHaveAccessibleDescription(message)
     }
     expect(screen.getByLabelText('Devotee name')).toHaveFocus()
