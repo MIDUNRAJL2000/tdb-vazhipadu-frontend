@@ -60,6 +60,41 @@ describe('CheckoutPage', () => {
     expect(screen.getByRole('status', { name: 'Cart total' })).toHaveTextContent('₹110')
   })
 
+  it('shows a loading message until the temple name arrives', async () => {
+    useCartStore.setState({
+      templeId: 'sabarimala',
+      lines: [{ offeringId: 'sabarimala-1', name: 'Pushpanjali', unitPrice: 30, quantity: 1 }],
+    })
+    renderWithProviders(<App />, { route: '/checkout' })
+
+    expect(screen.getByText('Loading the temple name…')).toHaveAttribute('role', 'status')
+    expect(
+      await screen.findByText('Offerings at Sabarimala Sree Dharma Sastha Temple'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Loading the temple name…')).not.toBeInTheDocument()
+  })
+
+  it('shows an error when the temple name fails to load and recovers on try again', async () => {
+    const user = userEvent.setup()
+    apiConfig.failureRate = 1
+    useCartStore.setState({
+      templeId: 'sabarimala',
+      lines: [{ offeringId: 'sabarimala-1', name: 'Pushpanjali', unitPrice: 30, quantity: 1 }],
+    })
+    renderWithProviders(<App />, { route: '/checkout' })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the temple name.')
+    expect(screen.getByLabelText('Quantity of Pushpanjali')).toHaveValue(1)
+
+    apiConfig.failureRate = 0
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(
+      await screen.findByText('Offerings at Sabarimala Sree Dharma Sastha Temple'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('shows an empty cart message and no order form when the cart is empty', () => {
     renderWithProviders(<App />, { route: '/checkout' })
 

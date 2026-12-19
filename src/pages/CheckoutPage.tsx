@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { format, parse } from 'date-fns'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { getTemples } from '../api/client'
 import type { CreateOrderRequest } from '../api/types'
 import Cart from '../components/Cart'
+import LoadingMessage from '../components/LoadingMessage'
 import OrderForm from '../components/OrderForm'
+import QueryError from '../components/QueryError'
 import { OFFERING_DATE_FORMAT, type OrderFormValues } from '../lib/orderFormSchema'
 import { toCreateOrderRequest } from '../lib/toCreateOrderRequest'
 import { useCartStore } from '../store/cartStore'
@@ -26,6 +28,7 @@ function CheckoutPage() {
   const templeName = templesQuery.data?.find((temple) => temple.id === templeId)?.name
   const [preparedOrder, setPreparedOrder] = useState<CreateOrderRequest | null>(null)
   const cartHasLines = templeId !== null && lines.length > 0
+  const templesFailed = templesQuery.isError && !templesQuery.isFetching
 
   function prepareOrder(values: OrderFormValues) {
     if (templeId === null || lines.length === 0) {
@@ -34,9 +37,24 @@ function CheckoutPage() {
     setPreparedOrder(toCreateOrderRequest({ templeId, lines }, values))
   }
 
+  function renderTempleNameState(): ReactNode {
+    if (!cartHasLines || templesQuery.data) {
+      return null
+    }
+    return templesFailed ? (
+      <QueryError
+        message="Could not load the temple name."
+        onRetry={() => void templesQuery.refetch()}
+      />
+    ) : (
+      <LoadingMessage message="Loading the temple name…" />
+    )
+  }
+
   return (
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Checkout</h1>
+      {renderTempleNameState()}
       <div className="grid gap-8 lg:grid-cols-2">
         <Cart templeName={templeName} />
         {cartHasLines && (
