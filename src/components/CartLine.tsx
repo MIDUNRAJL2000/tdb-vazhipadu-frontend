@@ -59,12 +59,12 @@ function CartLine({ line, onQuantityChange, onRemove, isLocked }: CartLineProps)
   return (
     <li className="flex flex-col gap-3 border-b border-stone-200 py-4 last:border-b-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="min-w-0 font-semibold break-words">{line.name}</h3>
+        <h3 className="min-w-0 font-semibold wrap-anywhere">{line.name}</h3>
         <p className="text-stone-700">{formatRupees(line.unitPrice)} each</p>
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={quantityInputId} className="text-sm font-medium">
+        <div className="flex min-w-0 flex-col gap-1">
+          <label htmlFor={quantityInputId} className="text-sm font-medium wrap-anywhere">
             Quantity of {line.name}
           </label>
           <div className="flex items-center gap-1">

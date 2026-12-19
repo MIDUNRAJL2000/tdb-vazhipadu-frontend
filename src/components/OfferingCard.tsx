@@ -31,7 +31,7 @@ function OfferingCard({ offering, onAddToCart }: OfferingCardProps) {
       aria-label={offering.name}
       className={`flex h-full min-w-0 flex-col gap-1 rounded border p-4 ${cardClassName}`}
     >
-      <h2 className="text-lg font-semibold break-words">{offering.name}</h2>
+      <h2 className="text-lg font-semibold wrap-anywhere">{offering.name}</h2>
       <p className="text-base">{formatRupees(offering.price)}</p>
       {!offering.active && <p className="text-sm italic">Not available for booking</p>}
       {offering.active && (

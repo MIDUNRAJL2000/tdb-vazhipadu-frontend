@@ -47,7 +47,7 @@ function OrderRow({ order, onCancelled }: OrderRowProps) {
       </td>
       <td role="cell" className={cellClassName}>
         <StackedCellLabel label="Offerings" />
-        {describeOfferings(order)}
+        <span className="wrap-anywhere">{describeOfferings(order)}</span>
       </td>
       <td role="cell" className={`${cellClassName} lg:text-right lg:whitespace-nowrap`}>
         <StackedCellLabel label="Total" />

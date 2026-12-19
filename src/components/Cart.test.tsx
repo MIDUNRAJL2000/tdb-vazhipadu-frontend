@@ -163,4 +163,19 @@ describe('Cart', () => {
     expect(useCartStore.getState().lines.map((line) => line.quantity)).toEqual([2, 1])
     expect(screen.getByRole('status', { name: 'Cart total' })).toHaveTextContent('₹110')
   })
+
+  it('lets a long unbroken offering name wrap in the heading and the quantity label', () => {
+    const longName = 'Sahasranamarchanawithpushpanjaliandneyvilakkuforthewholefamily'
+    useCartStore.setState({
+      templeId: 'sabarimala',
+      lines: [{ offeringId: 'sabarimala-1', name: longName, unitPrice: 30, quantity: 1 }],
+    })
+    renderWithProviders(<Cart />)
+
+    expect(screen.getByLabelText(`Quantity of ${longName}`)).toBeInTheDocument()
+    const quantityLabel = screen.getByText(`Quantity of ${longName}`)
+    expect(quantityLabel).toHaveClass('wrap-anywhere')
+    expect(quantityLabel.parentElement).toHaveClass('min-w-0')
+    expect(screen.getByRole('heading', { name: longName })).toHaveClass('wrap-anywhere')
+  })
 })

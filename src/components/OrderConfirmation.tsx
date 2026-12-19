@@ -46,7 +46,7 @@ function OrderConfirmation({ order, templeName, onBookAnotherOffering }: OrderCo
       <ul aria-label="Booked offerings" className="flex flex-col gap-1">
         {order.lines.map((line) => (
           <li key={line.offeringId} className="flex justify-between gap-4">
-            <span className="min-w-0 break-words">
+            <span className="min-w-0 wrap-anywhere">
               {line.offeringName} × {line.quantity}
             </span>
             <span className="shrink-0">{formatRupees(line.unitPrice * line.quantity)}</span>
