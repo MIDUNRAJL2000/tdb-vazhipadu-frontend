@@ -2,12 +2,15 @@ import { skipToken, useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { getOfferings, getTemples } from '../api/client'
+import type { Offering } from '../api/types'
 import LoadingMessage from '../components/LoadingMessage'
 import OfferingResults from '../components/OfferingResults'
 import OfferingSearch from '../components/OfferingSearch'
 import QueryError from '../components/QueryError'
+import ReplaceCartPrompt from '../components/ReplaceCartPrompt'
 import TempleSelect from '../components/TempleSelect'
 import { describeOfferingResults, filterOfferingsByName } from '../lib/offeringSearch'
+import { useCartStore } from '../store/cartStore'
 
 const TEMPLE_PARAM = 'temple'
 const SEARCH_PARAM = 'q'
@@ -17,6 +20,10 @@ function OfferingsPage() {
   const urlSearchText = searchParams.get(SEARCH_PARAM) ?? ''
   const [searchText, setSearchText] = useState(urlSearchText)
   const [lastSeenUrlSearchText, setLastSeenUrlSearchText] = useState(urlSearchText)
+  const [offeringAwaitingReplace, setOfferingAwaitingReplace] = useState<Offering | null>(null)
+  const cartTempleId = useCartStore((cart) => cart.templeId)
+  const cartHasLines = useCartStore((cart) => cart.lines.length > 0)
+  const addOffering = useCartStore((cart) => cart.addOffering)
 
   if (urlSearchText !== lastSeenUrlSearchText) {
     setLastSeenUrlSearchText(urlSearchText)
@@ -47,6 +54,30 @@ function OfferingsPage() {
       },
       { replace },
     )
+  }
+
+  function requestAddToCart(offering: Offering) {
+    if (cartHasLines && cartTempleId !== offering.templeId) {
+      setOfferingAwaitingReplace(offering)
+      return
+    }
+    addOffering(offering)
+  }
+
+  function replaceCartWithAwaitingOffering() {
+    if (offeringAwaitingReplace) {
+      addOffering(offeringAwaitingReplace)
+    }
+    setOfferingAwaitingReplace(null)
+  }
+
+  function templeName(templeId: string | null): string {
+    return temples.find((temple) => temple.id === templeId)?.name ?? 'another temple'
+  }
+
+  function changeTemple(templeId: string) {
+    setOfferingAwaitingReplace(null)
+    updateSearchParam(TEMPLE_PARAM, templeId, false)
   }
 
   function changeSearchText(text: string) {
@@ -90,6 +121,7 @@ function OfferingsPage() {
           offerings={offerings}
           matchingOfferings={matchingOfferings}
           onClearSearch={() => changeSearchText('')}
+          onAddToCart={requestAddToCart}
         />
       </>
     )
@@ -121,7 +153,7 @@ function OfferingsPage() {
           <TempleSelect
             temples={temples}
             selectedTempleId={selectedTempleId}
-            onTempleChange={(templeId) => updateSearchParam(TEMPLE_PARAM, templeId, false)}
+            onTempleChange={changeTemple}
           />
           <OfferingSearch
             searchText={searchText}
@@ -131,6 +163,15 @@ function OfferingsPage() {
         <p role="status" className="text-stone-600">
           {describeOfferings()}
         </p>
+        {offeringAwaitingReplace && (
+          <ReplaceCartPrompt
+            offeringName={offeringAwaitingReplace.name}
+            cartTempleName={templeName(cartTempleId)}
+            offeringTempleName={templeName(offeringAwaitingReplace.templeId)}
+            onReplace={replaceCartWithAwaitingOffering}
+            onKeep={() => setOfferingAwaitingReplace(null)}
+          />
+        )}
         {renderOfferings()}
       </>
     )

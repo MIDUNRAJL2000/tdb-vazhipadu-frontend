@@ -5,9 +5,15 @@ type OfferingResultsProps = {
   offerings: Offering[]
   matchingOfferings: Offering[]
   onClearSearch: () => void
+  onAddToCart: (offering: Offering) => void
 }
 
-function OfferingResults({ offerings, matchingOfferings, onClearSearch }: OfferingResultsProps) {
+function OfferingResults({
+  offerings,
+  matchingOfferings,
+  onClearSearch,
+  onAddToCart,
+}: OfferingResultsProps) {
   if (offerings.length === 0) {
     return null
   }
@@ -26,7 +32,7 @@ function OfferingResults({ offerings, matchingOfferings, onClearSearch }: Offeri
     )
   }
 
-  return <OfferingList offerings={matchingOfferings} />
+  return <OfferingList offerings={matchingOfferings} onAddToCart={onAddToCart} />
 }
 
 export default OfferingResults
