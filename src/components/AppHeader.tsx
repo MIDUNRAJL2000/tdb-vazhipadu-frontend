@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router'
+import { cartItemCount, useCartStore } from '../store/cartStore'
 
 const navigationLinks = [
   { to: '/', label: 'Offerings' },
@@ -14,6 +15,7 @@ function navigationLinkClassName({ isActive }: { isActive: boolean }): string {
 }
 
 function AppHeader() {
+  const itemsInCart = useCartStore((cart) => cartItemCount(cart.lines))
   return (
     <header className="bg-amber-800 text-white">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -27,6 +29,11 @@ function AppHeader() {
                 </NavLink>
               </li>
             ))}
+            <li>
+              <NavLink to="/checkout" end className={navigationLinkClassName}>
+                Cart ({itemsInCart})
+              </NavLink>
+            </li>
           </ul>
         </nav>
       </div>
