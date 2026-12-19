@@ -19,9 +19,10 @@ function replaceOrder(ordersPage: Paginated<Order> | undefined, updatedOrder: Or
 
 type CancelOrderButtonProps = {
   orderId: string
+  onCancelled: () => void
 }
 
-function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
+function CancelOrderButton({ orderId, onCancelled }: CancelOrderButtonProps) {
   const queryClient = useQueryClient()
   const [isConfirming, setIsConfirming] = useState(false)
   const startButtonRef = useRef<HTMLButtonElement>(null)
@@ -35,6 +36,7 @@ function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
       queryClient.setQueriesData<Paginated<Order>>({ queryKey: ['orders'] }, (ordersPage) =>
         replaceOrder(ordersPage, cancelledOrder),
       )
+      onCancelled()
       void queryClient.invalidateQueries({ queryKey: ['orders'] })
     },
   })

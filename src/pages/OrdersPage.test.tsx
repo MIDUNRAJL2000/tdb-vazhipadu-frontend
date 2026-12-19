@@ -183,6 +183,8 @@ describe('OrdersPage', () => {
 
     await waitFor(() => expect(statusOf(firstRow)).toBe('Cancelled'))
     expect(within(firstRow).queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument()
+    expect(within(firstRow).getByRole('rowheader', { name: orderId })).toHaveFocus()
+    expect(within(firstRow).getByText('Cancelled').parentElement).toHaveAttribute('aria-live', 'polite')
   })
 
   it('keeps the order when the cancellation is not confirmed', async () => {

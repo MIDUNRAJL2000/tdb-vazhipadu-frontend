@@ -1,4 +1,5 @@
 import { format, parseISO } from 'date-fns'
+import { useRef } from 'react'
 import type { Order } from '../api/types'
 import { formatRupees } from '../lib/formatRupees'
 import CancelOrderButton from './CancelOrderButton'
@@ -13,9 +14,20 @@ type OrderRowProps = {
 }
 
 function OrderRow({ order }: OrderRowProps) {
+  const rowHeaderRef = useRef<HTMLTableCellElement>(null)
+
+  function focusRowHeader() {
+    rowHeaderRef.current?.focus()
+  }
+
   return (
     <tr className="border-t border-stone-200 align-top">
-      <th scope="row" className="px-3 py-3 text-left font-medium whitespace-nowrap">
+      <th
+        ref={rowHeaderRef}
+        scope="row"
+        tabIndex={-1}
+        className="px-3 py-3 text-left font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-800"
+      >
         {order.id}
       </th>
       <td className="px-3 py-3 whitespace-nowrap">{format(parseISO(order.offeringDate), 'd MMM yyyy')}</td>
@@ -26,10 +38,14 @@ function OrderRow({ order }: OrderRowProps) {
       <td className="px-3 py-3">{describeOfferings(order)}</td>
       <td className="px-3 py-3 text-right whitespace-nowrap">{formatRupees(order.total)}</td>
       <td className="px-3 py-3">
-        <OrderStatusBadge status={order.status} />
+        <span aria-live="polite">
+          <OrderStatusBadge status={order.status} />
+        </span>
       </td>
       <td className="px-3 py-3">
-        {order.status === 'confirmed' && <CancelOrderButton orderId={order.id} />}
+        {order.status === 'confirmed' && (
+          <CancelOrderButton orderId={order.id} onCancelled={focusRowHeader} />
+        )}
       </td>
     </tr>
   )
