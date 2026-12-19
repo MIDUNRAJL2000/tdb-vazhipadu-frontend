@@ -4,6 +4,9 @@ import type { Order } from '../api/types'
 import { formatRupees } from '../lib/formatRupees'
 import CancelOrderButton from './CancelOrderButton'
 import OrderStatusBadge from './OrderStatusBadge'
+import StackedCellLabel from './StackedCellLabel'
+
+const cellClassName = 'block break-words lg:table-cell lg:px-3 lg:py-3'
 
 function describeOfferings(order: Order): string {
   return order.lines.map((line) => `${line.offeringName} × ${line.quantity}`).join(', ')
@@ -23,28 +26,39 @@ function OrderRow({ order, onCancelled }: OrderRowProps) {
   }
 
   return (
-    <tr className="border-t border-stone-200 align-top">
+    <tr className="flex flex-col gap-2 border-t border-stone-200 p-4 align-top max-lg:first:border-t-0 lg:table-row lg:p-0">
       <th
         ref={rowHeaderRef}
         scope="row"
         tabIndex={-1}
-        className="px-3 py-3 text-left font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-800"
+        className="block text-left text-lg font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-800 lg:table-cell lg:px-3 lg:py-3 lg:text-base lg:font-medium"
       >
         {order.id}
       </th>
-      <td className="px-3 py-3 whitespace-nowrap">{format(parseISO(order.offeringDate), 'd MMM yyyy')}</td>
-      <td className="px-3 py-3">
-        <span className="block">{order.devoteeName}</span>
-        <span className="block text-sm text-stone-600">{order.phone}</span>
+      <td className={cellClassName}>
+        <StackedCellLabel label="Offering date" />
+        <span className="whitespace-nowrap">{format(parseISO(order.offeringDate), 'd MMM yyyy')}</span>
       </td>
-      <td className="px-3 py-3">{describeOfferings(order)}</td>
-      <td className="px-3 py-3 text-right whitespace-nowrap">{formatRupees(order.total)}</td>
-      <td className="px-3 py-3">
+      <td className={cellClassName}>
+        <StackedCellLabel label="Devotee" />
+        <span className="lg:block">{order.devoteeName}</span>{' '}
+        <span className="block text-sm text-stone-700">{order.phone}</span>
+      </td>
+      <td className={cellClassName}>
+        <StackedCellLabel label="Offerings" />
+        {describeOfferings(order)}
+      </td>
+      <td className={`${cellClassName} lg:text-right lg:whitespace-nowrap`}>
+        <StackedCellLabel label="Total" />
+        {formatRupees(order.total)}
+      </td>
+      <td className={cellClassName}>
+        <StackedCellLabel label="Status" />
         <span aria-live="polite">
           <OrderStatusBadge status={order.status} />
         </span>
       </td>
-      <td className="px-3 py-3">
+      <td className={`${cellClassName} max-lg:empty:hidden`}>
         {order.status === 'confirmed' && (
           <CancelOrderButton orderId={order.id} onCancelled={focusRowHeaderAndReport} />
         )}

@@ -10,10 +10,10 @@ type OrdersTableProps = {
 
 function OrdersTable({ orders, onOrderCancelled }: OrdersTableProps) {
   return (
-    <div className="overflow-x-auto rounded border border-stone-200 bg-white">
-      <table className="w-full text-left">
+    <div className="rounded border border-stone-300 bg-white">
+      <table className="block w-full text-left lg:table">
         <caption className="sr-only">Orders</caption>
-        <thead className="bg-stone-100 text-sm">
+        <thead className="bg-stone-100 text-sm max-lg:sr-only">
           <tr>
             {columnHeadings.map((heading) => (
               <th
@@ -26,7 +26,7 @@ function OrdersTable({ orders, onOrderCancelled }: OrdersTableProps) {
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="block lg:table-row-group">
           {orders.map((order) => (
             <OrderRow key={order.id} order={order} onCancelled={onOrderCancelled} />
           ))}
