@@ -117,6 +117,9 @@ function OrdersPage() {
   }
 
   function rememberCancelledOrder(orderId: string) {
+    if (query.status !== 'confirmed') {
+      return
+    }
     const rowIndex = ordersPage?.items.findIndex((order) => order.id === orderId) ?? 0
     cancelledOrderRef.current = { orderId, rowIndex: Math.max(rowIndex, 0) }
   }

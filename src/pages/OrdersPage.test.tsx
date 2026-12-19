@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation, useNavigate } from 'react-router'
 import App from '../App'
@@ -289,6 +289,39 @@ describe('OrdersPage', () => {
       expect(screen.queryByRole('rowheader', { name: orderId })).not.toBeInTheDocument(),
     )
     expect(screen.getByRole('rowheader', { name: nextOrderId })).toHaveFocus()
+  })
+
+  it('leaves focus alone on a later page change when the cancelled order stayed in the list', async () => {
+    const user = userEvent.setup()
+    renderOrdersPage('/orders')
+
+    const orderRows = await findOrderRows()
+    const confirmedRow = orderRows.find((row) => statusOf(row) === 'Confirmed')
+    if (!confirmedRow) {
+      throw new Error('Expected a confirmed order on the first page')
+    }
+    const orderId = within(confirmedRow).getByRole('rowheader').textContent ?? ''
+
+    await user.click(within(confirmedRow).getByRole('button', { name: `Cancel order ${orderId}` }))
+    await user.click(within(confirmedRow).getByRole('button', { name: 'Yes, cancel' }))
+
+    await waitFor(() => expect(getOrders).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(statusOf(confirmedRow)).toBe('Cancelled'))
+    expect(within(confirmedRow).getByRole('rowheader', { name: orderId })).toHaveFocus()
+
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+    })
+    const pagination = screen.getByRole('navigation', { name: 'Pagination' })
+    fireEvent.click(within(pagination).getByRole('button', { name: 'Next' }))
+
+    await waitFor(() => expect(pagination).toHaveTextContent('Page 2 of 5'))
+    await waitFor(() =>
+      expect(screen.queryByRole('rowheader', { name: orderId })).not.toBeInTheDocument(),
+    )
+    expect(document.body).toHaveFocus()
   })
 
   it('marks an order cancelled after confirming, without reloading the list', async () => {
