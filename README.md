@@ -63,7 +63,7 @@ Tests sit next to the file they test as `Name.test.tsx`.
 
 ## Pull requests
 
-- P1 Offerings list: pending
+- P1 Offerings list: https://github.com/MIDUNRAJL2000/tdb-vazhipadu-frontend/pull/6
 
 - P2 Offering cart and order form: pending
 
