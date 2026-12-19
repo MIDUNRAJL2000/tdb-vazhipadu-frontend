@@ -5,7 +5,7 @@ import { cancelOrder } from '../api/client'
 import type { Order, Paginated } from '../api/types'
 
 const buttonClassName =
-  'min-h-11 rounded px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800'
+  'min-h-11 rounded px-3 py-2 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800'
 
 function replaceOrder(ordersPage: Paginated<Order> | undefined, updatedOrder: Order) {
   if (!ordersPage) {
