@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useNavigate } from 'react-router'
 import { apiConfig } from '../api/client'
+import { useCartStore } from '../store/cartStore'
 import { renderWithProviders } from '../test/renderWithProviders'
 import OfferingsPage from './OfferingsPage'
 
@@ -242,5 +243,125 @@ describe('OfferingsPage', () => {
     const list = await findOfferingList()
     expect(within(list).getByRole('heading', { name: 'Palpayasam' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('adds active offerings to the cart and offers no add button for inactive ones', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<OfferingsPage />)
+    const list = await findOfferingList()
+
+    expect(
+      within(within(list).getByRole('article', { name: 'Padi Pooja' })).queryByRole('button'),
+    ).not.toBeInTheDocument()
+
+    await user.click(within(list).getByRole('button', { name: 'Add Pushpanjali to cart' }))
+    await user.click(within(list).getByRole('button', { name: 'Add Pushpanjali to cart' }))
+    await user.click(within(list).getByRole('button', { name: 'Add Archana to cart' }))
+
+    expect(within(list).getByRole('article', { name: 'Pushpanjali' })).toHaveTextContent('2 in cart')
+    expect(within(list).getByRole('article', { name: 'Archana' })).toHaveTextContent('1 in cart')
+    expect(useCartStore.getState().lines.map(({ name, quantity }) => [name, quantity])).toEqual([
+      ['Pushpanjali', 2],
+      ['Archana', 1],
+    ])
+  })
+
+  it('asks before replacing a cart that holds offerings from another temple', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<OfferingsPage />)
+    await user.click(
+      within(await findOfferingList()).getByRole('button', { name: 'Add Pushpanjali to cart' }),
+    )
+
+    await user.selectOptions(screen.getByLabelText('Temple'), 'ettumanoor')
+    const ettumanoorList = await screen.findByRole('list', { name: 'Offerings' })
+    await within(ettumanoorList).findByRole('heading', { name: 'Dhara' })
+    const addDhara = within(ettumanoorList).getByRole('button', { name: 'Add Dhara to cart' })
+    await user.click(addDhara)
+
+    const prompt = screen.getByRole('alertdialog', { name: 'Replace your cart?' })
+    expect(prompt).toHaveAccessibleDescription(/Sabarimala Sree Dharma Sastha Temple/)
+    expect(within(prompt).getByRole('button', { name: 'Replace cart' })).toHaveFocus()
+
+    await user.click(within(prompt).getByRole('button', { name: 'Keep current cart' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(addDhara).toHaveFocus()
+    expect(useCartStore.getState().templeId).toBe('sabarimala')
+
+    await user.click(addDhara)
+    await user.click(screen.getByRole('button', { name: 'Replace cart' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(addDhara).toHaveFocus()
+    expect(useCartStore.getState().templeId).toBe('ettumanoor')
+    expect(useCartStore.getState().lines.map((line) => line.name)).toEqual(['Dhara'])
+  })
+
+  it('keeps the current cart when the replace prompt is dismissed with Escape', async () => {
+    const user = userEvent.setup()
+    useCartStore.setState({
+      templeId: 'ettumanoor',
+      lines: [{ offeringId: 'ettumanoor-3', name: 'Dhara', unitPrice: 150, quantity: 1 }],
+    })
+    renderWithProviders(<OfferingsPage />)
+
+    const addArchana = within(await findOfferingList()).getByRole('button', {
+      name: 'Add Archana to cart',
+    })
+    await user.click(addArchana)
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(addArchana).toHaveFocus()
+    expect(useCartStore.getState().lines.map((line) => line.name)).toEqual(['Dhara'])
+  })
+
+  it('keeps focus on the temple select when changing the temple closes the replace prompt', async () => {
+    const user = userEvent.setup()
+    useCartStore.setState({
+      templeId: 'ettumanoor',
+      lines: [{ offeringId: 'ettumanoor-3', name: 'Dhara', unitPrice: 150, quantity: 1 }],
+    })
+    renderWithProviders(<OfferingsPage />)
+
+    await user.click(
+      within(await findOfferingList()).getByRole('button', { name: 'Add Archana to cart' }),
+    )
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    await user.click(screen.getByLabelText('Temple'))
+    await user.selectOptions(screen.getByLabelText('Temple'), 'aranmula')
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await within(await findOfferingList()).findByRole('heading', { name: 'Palpayasam' })
+    expect(screen.getByLabelText('Temple')).toHaveFocus()
+  })
+
+  it('keeps the add button focusable and explains why it does nothing at 10 in the cart', async () => {
+    const user = userEvent.setup()
+    useCartStore.setState({
+      templeId: 'sabarimala',
+      lines: [{ offeringId: 'sabarimala-1', name: 'Pushpanjali', unitPrice: 30, quantity: 9 }],
+    })
+    renderWithProviders(<OfferingsPage />)
+    const addPushpanjali = within(await findOfferingList()).getByRole('button', {
+      name: 'Add Pushpanjali to cart',
+    })
+    expect(addPushpanjali).toHaveAttribute('aria-disabled', 'false')
+
+    act(() => addPushpanjali.focus())
+    await user.keyboard('{Enter}')
+
+    expect(addPushpanjali).toHaveFocus()
+    expect(addPushpanjali).toBeEnabled()
+    expect(addPushpanjali).toHaveAttribute('aria-disabled', 'true')
+    expect(addPushpanjali).toHaveAccessibleDescription('10 in cart (maximum)')
+
+    await user.keyboard('{Enter}')
+
+    expect(addPushpanjali).toHaveFocus()
+    expect(useCartStore.getState().lines[0].quantity).toBe(10)
   })
 })
