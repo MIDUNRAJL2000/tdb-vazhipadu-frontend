@@ -330,4 +330,37 @@ describe('CheckoutPage', () => {
     expect(screen.queryByRole('heading', { name: 'Order placed' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Quantity of Archana')).toHaveValue(1)
   })
+
+  it('locks the cart while the order is sending so the details survive a failure', async () => {
+    const user = userEvent.setup()
+    await openCheckoutWithPushpanjaliTwiceAndArchanaOnce()
+    const offeringDate = formatOfferingDate(addDays(startOfToday(), 7))
+    await fillDevoteeDetails(user, offeringDate)
+
+    orderHold.isHolding = true
+    apiConfig.failureRate = 1
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    await screen.findByRole('button', { name: 'Placing order…' })
+    await user.click(screen.getByRole('button', { name: 'Remove Pushpanjali' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Archana' }))
+    await user.click(screen.getByRole('button', { name: 'Increase quantity of Archana' }))
+    await user.type(screen.getByLabelText('Quantity of Pushpanjali'), '5')
+
+    expect(screen.getByLabelText('Quantity of Pushpanjali')).toHaveValue(2)
+    expect(screen.getByLabelText('Quantity of Archana')).toHaveValue(1)
+    expect(screen.getByRole('form', { name: 'Devotee details' })).toBeInTheDocument()
+
+    orderHold.releaseHeldOrders()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your order was not placed.')
+    expect(screen.getByRole('button', { name: 'Place order' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Remove Archana' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
+    expect(screen.getByLabelText('Quantity of Pushpanjali')).not.toHaveAttribute('readonly')
+    expect(screen.getByRole('status', { name: 'Cart total' })).toHaveTextContent('₹110')
+    expect(screen.getByLabelText('Devotee name')).toHaveValue('Lakshmi Nair')
+    expect(screen.getByLabelText('Offering date')).toHaveValue(offeringDate)
+  })
 })

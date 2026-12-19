@@ -11,12 +11,13 @@ type CartLineProps = {
   line: CartLineItem
   onQuantityChange: (offeringId: string, quantity: number) => void
   onRemove: (offeringId: string) => void
+  isLocked: boolean
 }
 
 const stepButtonClassName =
   'flex size-10 items-center justify-center rounded border border-stone-400 bg-white text-lg font-semibold hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-not-allowed aria-disabled:text-stone-500 aria-disabled:hover:bg-white'
 
-function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
+function CartLine({ line, onQuantityChange, onRemove, isLocked }: CartLineProps) {
   const quantityInputId = useId()
   const [quantityText, setQuantityText] = useState(String(line.quantity))
   const [lastSeenQuantity, setLastSeenQuantity] = useState(line.quantity)
@@ -29,15 +30,21 @@ function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
   const atMinimum = line.quantity <= MIN_LINE_QUANTITY
   const atMaximum = line.quantity >= MAX_LINE_QUANTITY
 
-  function decreaseUnlessAtMinimum() {
-    if (!atMinimum) {
+  function decreaseUnlessAtMinimumOrLocked() {
+    if (!atMinimum && !isLocked) {
       onQuantityChange(line.offeringId, line.quantity - 1)
     }
   }
 
-  function increaseUnlessAtMaximum() {
-    if (!atMaximum) {
+  function increaseUnlessAtMaximumOrLocked() {
+    if (!atMaximum && !isLocked) {
       onQuantityChange(line.offeringId, line.quantity + 1)
+    }
+  }
+
+  function removeUnlessLocked() {
+    if (!isLocked) {
+      onRemove(line.offeringId)
     }
   }
 
@@ -64,8 +71,8 @@ function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
             <button
               type="button"
               aria-label={`Decrease quantity of ${line.name}`}
-              onClick={decreaseUnlessAtMinimum}
-              aria-disabled={atMinimum}
+              onClick={decreaseUnlessAtMinimumOrLocked}
+              aria-disabled={atMinimum || isLocked}
               className={stepButtonClassName}
             >
               −
@@ -80,13 +87,14 @@ function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
               value={quantityText}
               onChange={(event) => changeQuantityText(event.target.value)}
               onBlur={() => setQuantityText(String(line.quantity))}
-              className="h-10 w-16 rounded border border-stone-400 bg-white px-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+              readOnly={isLocked}
+              className="h-10 w-16 rounded border border-stone-400 bg-white px-2 text-center read-only:bg-stone-100 read-only:text-stone-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
             />
             <button
               type="button"
               aria-label={`Increase quantity of ${line.name}`}
-              onClick={increaseUnlessAtMaximum}
-              aria-disabled={atMaximum}
+              onClick={increaseUnlessAtMaximumOrLocked}
+              aria-disabled={atMaximum || isLocked}
               className={stepButtonClassName}
             >
               +
@@ -96,8 +104,9 @@ function CartLine({ line, onQuantityChange, onRemove }: CartLineProps) {
         <p className="font-medium">Subtotal {formatRupees(lineSubtotal(line))}</p>
         <button
           type="button"
-          onClick={() => onRemove(line.offeringId)}
-          className="rounded px-3 py-2 font-medium text-red-800 underline hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          onClick={removeUnlessLocked}
+          aria-disabled={isLocked}
+          className="rounded px-3 py-2 font-medium text-red-800 underline hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 aria-disabled:cursor-not-allowed aria-disabled:text-stone-500 aria-disabled:no-underline aria-disabled:hover:bg-transparent"
         >
           Remove <span className="sr-only">{line.name}</span>
         </button>

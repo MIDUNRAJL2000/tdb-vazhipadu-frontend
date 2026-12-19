@@ -6,9 +6,10 @@ import CartLine from './CartLine'
 
 type CartProps = {
   templeName?: string
+  isLocked?: boolean
 }
 
-function Cart({ templeName }: CartProps) {
+function Cart({ templeName, isLocked = false }: CartProps) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const lines = useCartStore((cart) => cart.lines)
@@ -43,6 +44,11 @@ function Cart({ templeName }: CartProps) {
       ) : (
         <>
           {templeName && <p className="text-stone-600">Offerings at {templeName}</p>}
+          {isLocked && (
+            <p className="text-stone-600">
+              Your cart cannot be changed while the order is being placed.
+            </p>
+          )}
           <ul aria-label="Cart items" className="rounded border border-stone-300 bg-white px-4">
             {lines.map((line) => (
               <CartLine
@@ -50,6 +56,7 @@ function Cart({ templeName }: CartProps) {
                 line={line}
                 onQuantityChange={setQuantity}
                 onRemove={removeLineAndKeepFocus}
+                isLocked={isLocked}
               />
             ))}
           </ul>

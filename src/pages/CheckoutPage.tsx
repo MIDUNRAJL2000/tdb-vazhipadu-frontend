@@ -86,7 +86,7 @@ function CheckoutPage() {
       <h1 className="text-2xl font-semibold">Checkout</h1>
       {renderTempleNameState()}
       <div className="grid gap-8 lg:grid-cols-2">
-        <Cart templeName={templeNameFor(templeId)} />
+        <Cart templeName={templeNameFor(templeId)} isLocked={isPlacingOrder} />
         {cartHasLines && (
           <section aria-labelledby="devotee-details-heading" className="flex flex-col gap-4">
             <h2 id="devotee-details-heading" className="text-xl font-semibold">
