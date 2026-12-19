@@ -21,7 +21,7 @@ function renderOrdersPage(url: string) {
       <OrdersPage />
       <CurrentSearch />
     </>,
-    { initialEntries: [url] },
+    { route: url },
   )
 }
 
