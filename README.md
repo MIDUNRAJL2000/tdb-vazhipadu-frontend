@@ -1,32 +1,74 @@
-# React + TypeScript + Vite
+# TDB Vazhipadu Booking
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A small vazhipadu (temple offering) booking app for a temple board. Devotees pick a temple, browse its offerings, fill a cart and place an order. Temple staff look up, filter and cancel orders.
 
-Currently, two official plugins are available:
+There is no real backend. A typed mock API in `src/api/` keeps its data in memory and behaves like a network: every call takes a random 200 to 1000 ms and fails 10% of the time by default.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+- Vite, React, TypeScript in `strict` mode
+- Tailwind CSS v4 through `@tailwindcss/vite`
+- `react-router` for routing and URL state
+- `@tanstack/react-query` for server state, loading, errors and retry
+- `zustand` with `persist` for the cart
+- `react-hook-form`, `zod` and `@hookform/resolvers` for forms
+- `date-fns` for dates, `@faker-js/faker` for seed data
+- Vitest, React Testing Library, `user-event`, `jest-dom` and `jsdom` for tests
+- Oxlint for linting
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting started
 
-## Expanding the Oxlint configuration
+Requires Node.js 20 or newer.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open the URL Vite prints, usually http://localhost:5173.
+
+## Scripts
+
+```bash
+npm test             # run the tests in watch mode
+npm test -- --run    # run the tests once
+npm run lint         # lint the code
+npm run build        # type check and build for production
+npm run preview      # serve the production build
+```
+
+## Mock API
+
+`src/api/client.ts` exports `getTemples`, `getOfferings(templeId)`, `createOrder(request)`, `getOrders(query)`, `cancelOrder(orderId)` and `apiConfig`.
+
+`apiConfig` holds `minDelayMs` (200), `maxDelayMs` (1000) and `failureRate` (0.1). All three are writable, so tests set the delay to 0 and the failure rate to 0 or 1.
+
+`getOrders` accepts `status`, `date` (the offering date, `yyyy-MM-dd`), `phone` (matches any part of the number), `page` and `pageSize` (default 10), and returns `{ items, total, page, pageSize }` with the newest orders first.
+
+The seed has three temples with 8 to 10 offerings each, including Pushpanjali at ₹30 and Archana at ₹50 and some inactive offerings, plus 50 generated orders.
+
+## Folder structure
+
+```
+src/
+  api/          mock API: types.ts, seed.ts, client.ts
+  components/   reusable UI pieces
+  pages/        one file per screen
+  store/        zustand stores
+  lib/          small shared constants and formatters
+  test/         test setup
+```
+
+Tests sit next to the file they test as `Name.test.tsx`.
+
+## Pull requests
+
+- P1 Offerings list: pending
+
+- P2 Offering cart and order form: pending
+
+- P3 Order confirmation: pending
+
+- P4 Orders list: pending
+
+- P5 Mobile and accessibility: pending
