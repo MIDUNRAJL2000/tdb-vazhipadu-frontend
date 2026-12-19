@@ -54,63 +54,69 @@ function OfferingsPage() {
     updateSearchParam(SEARCH_PARAM, text, true)
   }
 
+  const offerings = offeringsQuery.data
   const offeringsFailed = offeringsQuery.isError && !offeringsQuery.isFetching
-  const matchingOfferings = offeringsQuery.isSuccess
-    ? filterOfferingsByName(offeringsQuery.data, searchText)
-    : []
+  const templesFailed = templesQuery.isError && !templesQuery.isFetching
+  const matchingOfferings = offerings ? filterOfferingsByName(offerings, searchText) : []
 
   function describeOfferings(): string {
+    if (offerings) {
+      return describeOfferingResults(offerings.length, matchingOfferings.length, searchText)
+    }
     if (offeringsFailed) {
       return ''
     }
-    if (!offeringsQuery.isSuccess) {
-      return 'Loading offerings…'
-    }
-    return describeOfferingResults(
-      offeringsQuery.data.length,
-      matchingOfferings.length,
-      searchText,
-    )
+    return 'Loading offerings…'
   }
 
   function renderOfferings(): ReactNode {
-    if (offeringsFailed) {
-      return (
+    if (!offerings) {
+      return offeringsFailed ? (
         <QueryError
           message="Could not load offerings."
           onRetry={() => void offeringsQuery.refetch()}
         />
-      )
-    }
-    if (!offeringsQuery.isSuccess) {
-      return null
+      ) : null
     }
     return (
-      <OfferingResults
-        offerings={offeringsQuery.data}
-        matchingOfferings={matchingOfferings}
-        onClearSearch={() => changeSearchText('')}
-      />
+      <>
+        {offeringsFailed && (
+          <QueryError
+            message="Could not refresh offerings."
+            onRetry={() => void offeringsQuery.refetch()}
+          />
+        )}
+        <OfferingResults
+          offerings={offerings}
+          matchingOfferings={matchingOfferings}
+          onClearSearch={() => changeSearchText('')}
+        />
+      </>
     )
   }
 
   function renderContent(): ReactNode {
-    if (templesQuery.isError && !templesQuery.isFetching) {
-      return (
+    if (!templesQuery.data) {
+      return templesFailed ? (
         <QueryError
           message="Could not load temples."
           onRetry={() => void templesQuery.refetch()}
         />
+      ) : (
+        <LoadingMessage message="Loading temples…" />
       )
-    }
-    if (!templesQuery.isSuccess) {
-      return <LoadingMessage message="Loading temples…" />
     }
     if (!selectedTempleId) {
       return <p>No temples are available right now.</p>
     }
     return (
       <>
+        {templesFailed && (
+          <QueryError
+            message="Could not refresh temples."
+            onRetry={() => void templesQuery.refetch()}
+          />
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <TempleSelect
             temples={temples}

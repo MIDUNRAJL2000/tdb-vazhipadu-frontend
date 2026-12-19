@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react'
+import { focusManager } from '@tanstack/react-query'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useNavigate } from 'react-router'
 import { apiConfig } from '../api/client'
@@ -9,6 +10,10 @@ beforeEach(() => {
   apiConfig.minDelayMs = 0
   apiConfig.maxDelayMs = 0
   apiConfig.failureRate = 0
+})
+
+afterEach(() => {
+  focusManager.setFocused(undefined)
 })
 
 function GoBackButton() {
@@ -190,6 +195,35 @@ describe('OfferingsPage', () => {
     const list = await findOfferingList()
     expect(within(list).getByRole('heading', { name: 'Pushpanjali' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the loaded offerings on screen when a background refresh fails', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<OfferingsPage />)
+    await findOfferingList()
+
+    apiConfig.failureRate = 1
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+
+    expect(await screen.findByText('Could not refresh offerings.')).toBeInTheDocument()
+    expect(await screen.findByText('Could not refresh temples.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Temple')).toHaveDisplayValue(/Sabarimala/)
+    const staleList = screen.getByRole('list', { name: 'Offerings' })
+    expect(within(staleList).getByRole('heading', { name: 'Pushpanjali' })).toBeInTheDocument()
+
+    apiConfig.failureRate = 0
+    const [offeringsAlert] = screen
+      .getAllByRole('alert')
+      .filter((alert) => within(alert).queryByText('Could not refresh offerings.'))
+    await user.click(within(offeringsAlert).getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => {
+      expect(screen.queryByText('Could not refresh offerings.')).not.toBeInTheDocument()
+    })
+    expect(within(await findOfferingList()).getByRole('heading', { name: 'Pushpanjali' })).toBeInTheDocument()
   })
 
   it('shows an error when the offerings fail to load and recovers on try again', async () => {
