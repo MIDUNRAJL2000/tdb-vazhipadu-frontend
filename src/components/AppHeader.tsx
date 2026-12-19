@@ -1,0 +1,37 @@
+import { NavLink } from 'react-router'
+
+const navigationLinks = [
+  { to: '/', label: 'Offerings' },
+  { to: '/orders', label: 'Orders' },
+]
+
+function navigationLinkClassName({ isActive }: { isActive: boolean }): string {
+  const baseClassName =
+    'rounded px-3 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+  return isActive
+    ? `${baseClassName} bg-white text-amber-900`
+    : `${baseClassName} text-white hover:bg-amber-700`
+}
+
+function AppHeader() {
+  return (
+    <header className="bg-amber-800 text-white">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <p className="text-lg font-semibold">Vazhipadu booking</p>
+        <nav aria-label="Main">
+          <ul className="flex gap-2">
+            {navigationLinks.map((link) => (
+              <li key={link.to}>
+                <NavLink to={link.to} end className={navigationLinkClassName}>
+                  {link.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </header>
+  )
+}
+
+export default AppHeader

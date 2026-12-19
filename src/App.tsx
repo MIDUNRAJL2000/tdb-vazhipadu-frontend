@@ -1,8 +1,19 @@
+import { Route, Routes } from 'react-router'
+import AppHeader from './components/AppHeader'
+import OfferingsPage from './pages/OfferingsPage'
+import OrdersPage from './pages/OrdersPage'
+
 function App() {
   return (
-    <main className="mx-auto max-w-5xl p-4">
-      <h1 className="text-2xl font-semibold">Vazhipadu booking</h1>
-    </main>
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <AppHeader />
+      <main className="mx-auto w-full max-w-5xl px-4 py-6">
+        <Routes>
+          <Route path="/" element={<OfferingsPage />} />
+          <Route path="/orders" element={<OrdersPage />} />
+        </Routes>
+      </main>
+    </div>
   )
 }
 
