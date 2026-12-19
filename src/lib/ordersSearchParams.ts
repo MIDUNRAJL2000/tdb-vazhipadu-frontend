@@ -6,6 +6,8 @@ export const ORDER_FILTER_PARAMS = ['status', 'date', 'phone'] as const
 
 export type OrderFilterParam = (typeof ORDER_FILTER_PARAMS)[number]
 
+export type OrderFilterValues = Record<OrderFilterParam, string>
+
 export function readPage(searchParams: URLSearchParams): number {
   const page = Number(searchParams.get('page'))
   return Number.isInteger(page) && page >= 1 ? page : 1

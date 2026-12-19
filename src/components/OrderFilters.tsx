@@ -1,17 +1,16 @@
 import { useId } from 'react'
-import type { OrdersQuery } from '../api/types'
 import { orderStatusLabels, orderStatuses } from '../lib/orderStatus'
-import type { OrderFilterParam } from '../lib/ordersSearchParams'
+import type { OrderFilterParam, OrderFilterValues } from '../lib/ordersSearchParams'
 
 const fieldClassName =
   'w-full rounded border border-stone-400 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800'
 
 type OrderFiltersProps = {
-  query: OrdersQuery
+  values: OrderFilterValues
   onFilterChange: (param: OrderFilterParam, value: string) => void
 }
 
-function OrderFilters({ query, onFilterChange }: OrderFiltersProps) {
+function OrderFilters({ values, onFilterChange }: OrderFiltersProps) {
   const statusId = useId()
   const dateId = useId()
   const phoneId = useId()
@@ -29,7 +28,7 @@ function OrderFilters({ query, onFilterChange }: OrderFiltersProps) {
         </label>
         <select
           id={statusId}
-          value={query.status ?? ''}
+          value={values.status}
           onChange={(event) => onFilterChange('status', event.target.value)}
           className={fieldClassName}
         >
@@ -48,7 +47,7 @@ function OrderFilters({ query, onFilterChange }: OrderFiltersProps) {
         <input
           id={dateId}
           type="date"
-          defaultValue={query.date ?? ''}
+          value={values.date}
           onChange={(event) => onFilterChange('date', event.target.value)}
           className={fieldClassName}
         />
@@ -62,7 +61,7 @@ function OrderFilters({ query, onFilterChange }: OrderFiltersProps) {
           type="search"
           inputMode="numeric"
           autoComplete="off"
-          defaultValue={query.phone ?? ''}
+          value={values.phone}
           onChange={(event) => onFilterChange('phone', event.target.value)}
           className={fieldClassName}
         />

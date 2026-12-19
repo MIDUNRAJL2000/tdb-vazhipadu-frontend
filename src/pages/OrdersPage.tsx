@@ -17,9 +17,10 @@ import {
 
 function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [filtersResetCount, setFiltersResetCount] = useState(0)
   const query = readOrdersQuery(searchParams)
   const page = query.page ?? 1
+  const [dateInput, setDateInput] = useState(query.date ?? '')
+  const [phoneInput, setPhoneInput] = useState(query.phone ?? '')
 
   const ordersQuery = useQuery({
     queryKey: ['orders', query],
@@ -38,6 +39,12 @@ function OrdersPage() {
   }, [isPageOutOfRange, pageCount, setSearchParams])
 
   function changeFilter(param: OrderFilterParam, value: string) {
+    if (param === 'date') {
+      setDateInput(value)
+    }
+    if (param === 'phone') {
+      setPhoneInput(value)
+    }
     setSearchParams((current) => withFilter(current, param, value), {
       replace: param !== 'status',
     })
@@ -48,8 +55,9 @@ function OrdersPage() {
   }
 
   function clearFilters() {
+    setDateInput('')
+    setPhoneInput('')
     setSearchParams((current) => withoutFilters(current))
-    setFiltersResetCount((count) => count + 1)
   }
 
   function renderResults() {
@@ -91,7 +99,10 @@ function OrdersPage() {
   return (
     <section className="space-y-4">
       <h1 className="text-2xl font-semibold">Orders</h1>
-      <OrderFilters key={filtersResetCount} query={query} onFilterChange={changeFilter} />
+      <OrderFilters
+        values={{ status: query.status ?? '', date: dateInput, phone: phoneInput }}
+        onFilterChange={changeFilter}
+      />
       {renderResults()}
     </section>
   )
