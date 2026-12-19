@@ -98,4 +98,43 @@ describe('OrderForm', () => {
     })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('marks the form busy and ignores presses on the button while the order is being placed', async () => {
+    const user = userEvent.setup()
+    const handleSubmit = vi.fn()
+    render(<OrderForm onSubmit={handleSubmit} isPlacingOrder />)
+
+    await fillValidDetails(user, formatOfferingDate(addDays(startOfToday(), 3)))
+    const placingButton = screen.getByRole('button', { name: 'Placing order…' })
+    await user.click(placingButton)
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByRole('form', { name: 'Devotee details' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
+    expect(placingButton).toHaveAttribute('aria-disabled', 'true')
+    expect(placingButton).toBeEnabled()
+    expect(placingButton).toHaveFocus()
+    expect(handleSubmit).not.toHaveBeenCalled()
+  })
+
+  it('shows why the order failed above the button and moves focus to Place order', () => {
+    render(
+      <OrderForm
+        onSubmit={vi.fn()}
+        placeOrderError={new Error('Network error. Please try again.')}
+      />,
+    )
+
+    const placeOrderButton = screen.getByRole('button', { name: 'Place order' })
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Your order was not placed.')
+    expect(alert).toHaveTextContent('Network error. Please try again. Your cart and details are kept.')
+    expect(placeOrderButton).toHaveFocus()
+    expect(placeOrderButton).toHaveAttribute('aria-disabled', 'false')
+    expect(placeOrderButton).toHaveAccessibleDescription(
+      'Your order was not placed. Network error. Please try again. Your cart and details are kept.',
+    )
+  })
 })
