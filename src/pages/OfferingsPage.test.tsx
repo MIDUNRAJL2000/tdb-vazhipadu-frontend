@@ -338,4 +338,30 @@ describe('OfferingsPage', () => {
     await within(await findOfferingList()).findByRole('heading', { name: 'Palpayasam' })
     expect(screen.getByLabelText('Temple')).toHaveFocus()
   })
+
+  it('keeps the add button focusable and explains why it does nothing at 10 in the cart', async () => {
+    const user = userEvent.setup()
+    useCartStore.setState({
+      templeId: 'sabarimala',
+      lines: [{ offeringId: 'sabarimala-1', name: 'Pushpanjali', unitPrice: 30, quantity: 9 }],
+    })
+    renderWithProviders(<OfferingsPage />)
+    const addPushpanjali = within(await findOfferingList()).getByRole('button', {
+      name: 'Add Pushpanjali to cart',
+    })
+    expect(addPushpanjali).toHaveAttribute('aria-disabled', 'false')
+
+    act(() => addPushpanjali.focus())
+    await user.keyboard('{Enter}')
+
+    expect(addPushpanjali).toHaveFocus()
+    expect(addPushpanjali).toBeEnabled()
+    expect(addPushpanjali).toHaveAttribute('aria-disabled', 'true')
+    expect(addPushpanjali).toHaveAccessibleDescription('10 in cart (maximum)')
+
+    await user.keyboard('{Enter}')
+
+    expect(addPushpanjali).toHaveFocus()
+    expect(useCartStore.getState().lines[0].quantity).toBe(10)
+  })
 })

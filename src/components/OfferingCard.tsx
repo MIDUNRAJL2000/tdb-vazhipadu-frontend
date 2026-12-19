@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { Offering } from '../api/types'
 import { formatRupees } from '../lib/formatRupees'
 import { MAX_LINE_QUANTITY, useCartStore } from '../store/cartStore'
@@ -8,6 +9,7 @@ type OfferingCardProps = {
 }
 
 function OfferingCard({ offering, onAddToCart }: OfferingCardProps) {
+  const quantityInCartId = useId()
   const quantityInCart = useCartStore((cart) =>
     cart.templeId === offering.templeId
       ? (cart.lines.find((line) => line.offeringId === offering.id)?.quantity ?? 0)
@@ -17,6 +19,13 @@ function OfferingCard({ offering, onAddToCart }: OfferingCardProps) {
   const cardClassName = offering.active
     ? 'border-stone-300 bg-white'
     : 'border-stone-200 bg-stone-100 text-stone-500'
+
+  function addUnlessAtMaximum() {
+    if (!reachedMaximum) {
+      onAddToCart(offering)
+    }
+  }
+
   return (
     <article
       aria-label={offering.name}
@@ -29,14 +38,15 @@ function OfferingCard({ offering, onAddToCart }: OfferingCardProps) {
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <button
             type="button"
-            onClick={() => onAddToCart(offering)}
-            disabled={reachedMaximum}
-            className="rounded bg-amber-800 px-3 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:cursor-not-allowed disabled:bg-stone-400"
+            onClick={addUnlessAtMaximum}
+            aria-disabled={reachedMaximum}
+            aria-describedby={quantityInCart > 0 ? quantityInCartId : undefined}
+            className="rounded bg-amber-800 px-3 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-not-allowed aria-disabled:bg-stone-500 aria-disabled:hover:bg-stone-500"
           >
             Add <span className="sr-only">{offering.name}</span> to cart
           </button>
           {quantityInCart > 0 && (
-            <p className="text-sm text-stone-700">
+            <p id={quantityInCartId} className="text-sm text-stone-700">
               {reachedMaximum ? `${quantityInCart} in cart (maximum)` : `${quantityInCart} in cart`}
             </p>
           )}
