@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
+import App from '../App'
 import { apiConfig, getOrders } from '../api/client'
 import { renderWithProviders } from '../test/renderWithProviders'
 import OrdersPage from './OrdersPage'
@@ -15,11 +16,21 @@ function CurrentSearch() {
   return <output aria-label="Current search">{location.search}</output>
 }
 
+function BrowserBackButton() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => void navigate(-1)}>
+      Browser back
+    </button>
+  )
+}
+
 function renderOrdersPage(url: string) {
   return renderWithProviders(
     <>
       <OrdersPage />
       <CurrentSearch />
+      <BrowserBackButton />
     </>,
     { route: url },
   )
@@ -98,6 +109,41 @@ describe('OrdersPage', () => {
         expect.objectContaining({ phone: '98', date: '2030-01-15', page: 1 }),
       ),
     )
+  })
+
+  it('empties the phone box when the header Orders link clears the URL', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<App />, { route: '/orders?phone=98' })
+
+    expect(screen.getByLabelText('Phone number')).toHaveValue('98')
+    await screen.findByRole('table', { name: 'Orders' })
+
+    await user.click(screen.getByRole('link', { name: 'Orders' }))
+
+    expect(screen.getByLabelText('Phone number')).toHaveValue('')
+    await waitFor(() =>
+      expect(screen.getByRole('navigation', { name: 'Pagination' })).toHaveTextContent('Page 1 of 5'),
+    )
+  })
+
+  it('refills the date and phone boxes from the URL when going back', async () => {
+    const user = userEvent.setup()
+    renderOrdersPage('/orders?phone=98&date=2030-01-15')
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Cancelled')
+    const phoneInput = screen.getByLabelText('Phone number')
+    await user.clear(phoneInput)
+    await user.type(phoneInput, '77')
+    await user.clear(screen.getByLabelText('Offering date'))
+
+    expect(screen.getByLabelText('Current search')).toHaveTextContent('?status=cancelled&phone=77')
+
+    await user.click(screen.getByRole('button', { name: 'Browser back' }))
+
+    expect(screen.getByLabelText('Current search')).toHaveTextContent('?phone=98&date=2030-01-15')
+    expect(phoneInput).toHaveValue('98')
+    expect(screen.getByLabelText('Offering date')).toHaveValue('2030-01-15')
+    expect(screen.getByLabelText('Status')).toHaveDisplayValue('All')
   })
 
   it('moves between pages and keeps the page in the URL', async () => {

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { getOrders } from '../api/client'
 import OrderFilters from '../components/OrderFilters'
 import OrdersTable from '../components/OrdersTable'
@@ -8,7 +8,9 @@ import Pagination from '../components/Pagination'
 import QueryError from '../components/QueryError'
 import {
   type OrderFilterParam,
+  filterInputNavigationState,
   hasOrderFilters,
+  isFilterInputNavigation,
   readOrdersQuery,
   withFilter,
   withPage,
@@ -21,6 +23,17 @@ function OrdersPage() {
   const page = query.page ?? 1
   const [dateInput, setDateInput] = useState(query.date ?? '')
   const [phoneInput, setPhoneInput] = useState(query.phone ?? '')
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const [syncedLocationKey, setSyncedLocationKey] = useState(location.key)
+
+  if (location.key !== syncedLocationKey) {
+    setSyncedLocationKey(location.key)
+    if (navigationType === 'POP' || !isFilterInputNavigation(location.state)) {
+      setDateInput(query.date ?? '')
+      setPhoneInput(query.phone ?? '')
+    }
+  }
 
   const ordersQuery = useQuery({
     queryKey: ['orders', query],
@@ -45,8 +58,13 @@ function OrdersPage() {
     if (param === 'phone') {
       setPhoneInput(value)
     }
+    if (param === 'status') {
+      setSearchParams((current) => withFilter(current, param, value))
+      return
+    }
     setSearchParams((current) => withFilter(current, param, value), {
-      replace: param !== 'status',
+      replace: true,
+      state: filterInputNavigationState,
     })
   }
 
@@ -55,8 +73,6 @@ function OrdersPage() {
   }
 
   function clearFilters() {
-    setDateInput('')
-    setPhoneInput('')
     setSearchParams((current) => withoutFilters(current))
   }
 
