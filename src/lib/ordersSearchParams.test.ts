@@ -1,4 +1,11 @@
-import { readOrdersQuery, withFilter, withPage, withoutFilters } from './ordersSearchParams'
+import {
+  filterInputNavigationState,
+  isFilterInputNavigation,
+  readOrdersQuery,
+  withFilter,
+  withPage,
+  withoutFilters,
+} from './ordersSearchParams'
 
 describe('readOrdersQuery', () => {
   it('reads valid filters and the page', () => {
@@ -51,4 +58,17 @@ describe('search param updates', () => {
 
     expect(next.toString()).toBe('')
   })
+})
+
+describe('isFilterInputNavigation', () => {
+  it('recognises navigations made by the date and phone boxes', () => {
+    expect(isFilterInputNavigation(filterInputNavigationState)).toBe(true)
+  })
+
+  it.each([null, undefined, 'order-filters', {}, { source: 'header' }])(
+    'rejects %o',
+    (state) => {
+      expect(isFilterInputNavigation(state)).toBe(false)
+    },
+  )
 })

@@ -61,3 +61,14 @@ export function withoutFilters(searchParams: URLSearchParams): URLSearchParams {
   }
   return nextSearchParams
 }
+
+export const filterInputNavigationState = { source: 'order-filters' } as const
+
+export function isFilterInputNavigation(state: unknown): state is typeof filterInputNavigationState {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'source' in state &&
+    state.source === filterInputNavigationState.source
+  )
+}
