@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useNavigate } from 'react-router'
 import { apiConfig } from '../api/client'
 import { renderWithProviders } from '../test/renderWithProviders'
 import OfferingsPage from './OfferingsPage'
@@ -9,6 +10,15 @@ beforeEach(() => {
   apiConfig.maxDelayMs = 0
   apiConfig.failureRate = 0
 })
+
+function GoBackButton() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => void navigate(-1)}>
+      Go back
+    </button>
+  )
+}
 
 async function findOfferingList() {
   return screen.findByRole('list', { name: 'Offerings' })
@@ -36,6 +46,19 @@ describe('OfferingsPage', () => {
     expect(within(list).getByRole('heading', { name: 'Pushpanjali' })).toBeInTheDocument()
     expect(within(list).queryByRole('heading', { name: 'Archana' })).not.toBeInTheDocument()
     expect(within(list).queryByRole('heading', { name: 'Neyyabhishekam' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the caret in place when editing the middle of the search text', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<OfferingsPage />, { route: '/?q=pshpa' })
+    await screen.findByLabelText('Search offerings')
+
+    await user.type(screen.getByLabelText('Search offerings'), 'uX', {
+      initialSelectionStart: 1,
+      initialSelectionEnd: 1,
+    })
+
+    expect(screen.getByLabelText('Search offerings')).toHaveValue('puXshpa')
   })
 
   it('matches the search ignoring case and surrounding spaces', async () => {
@@ -93,6 +116,30 @@ describe('OfferingsPage', () => {
     const sabarimalaList = await findOfferingList()
     expect(within(sabarimalaList).getByRole('heading', { name: 'Ganapathi Homam' })).toBeInTheDocument()
     expect(within(sabarimalaList).queryByRole('heading', { name: 'Mrityunjaya Homam' })).not.toBeInTheDocument()
+  })
+
+  it('restores the temple and search text from the URL when going back', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <>
+        <OfferingsPage />
+        <GoBackButton />
+      </>,
+    )
+    await findOfferingList()
+
+    await user.type(screen.getByLabelText('Search offerings'), 'push')
+    await user.selectOptions(screen.getByLabelText('Temple'), 'ettumanoor')
+    await user.clear(screen.getByLabelText('Search offerings'))
+    await user.type(screen.getByLabelText('Search offerings'), 'homam')
+    expect(screen.getByLabelText('Search offerings')).toHaveValue('homam')
+
+    await user.click(screen.getByRole('button', { name: 'Go back' }))
+
+    expect(screen.getByLabelText('Temple')).toHaveDisplayValue(/Sabarimala/)
+    expect(screen.getByLabelText('Search offerings')).toHaveValue('push')
+    const list = await findOfferingList()
+    expect(within(list).getByRole('heading', { name: 'Pushpanjali' })).toBeInTheDocument()
   })
 
   it('falls back to the first temple when the URL names an unknown temple', async () => {

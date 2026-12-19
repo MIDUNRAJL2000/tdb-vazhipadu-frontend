@@ -1,5 +1,5 @@
 import { skipToken, useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { getOfferings, getTemples } from '../api/client'
 import LoadingMessage from '../components/LoadingMessage'
@@ -13,7 +13,14 @@ const SEARCH_PARAM = 'q'
 
 function OfferingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const searchText = searchParams.get(SEARCH_PARAM) ?? ''
+  const urlSearchText = searchParams.get(SEARCH_PARAM) ?? ''
+  const [searchText, setSearchText] = useState(urlSearchText)
+  const [lastSeenUrlSearchText, setLastSeenUrlSearchText] = useState(urlSearchText)
+
+  if (urlSearchText !== lastSeenUrlSearchText) {
+    setLastSeenUrlSearchText(urlSearchText)
+    setSearchText(urlSearchText)
+  }
 
   const templesQuery = useQuery({ queryKey: ['temples'], queryFn: getTemples })
   const temples = templesQuery.data ?? []
@@ -41,6 +48,11 @@ function OfferingsPage() {
     )
   }
 
+  function changeSearchText(text: string) {
+    setSearchText(text)
+    updateSearchParam(SEARCH_PARAM, text, true)
+  }
+
   function renderOfferings(): ReactNode {
     if (offeringsQuery.isError && !offeringsQuery.isFetching) {
       return (
@@ -57,7 +69,7 @@ function OfferingsPage() {
       <OfferingResults
         offerings={offeringsQuery.data}
         searchText={searchText}
-        onClearSearch={() => updateSearchParam(SEARCH_PARAM, '', true)}
+        onClearSearch={() => changeSearchText('')}
       />
     )
   }
@@ -87,7 +99,7 @@ function OfferingsPage() {
           />
           <OfferingSearch
             searchText={searchText}
-            onSearchTextChange={(text) => updateSearchParam(SEARCH_PARAM, text, true)}
+            onSearchTextChange={changeSearchText}
           />
         </div>
         {renderOfferings()}
