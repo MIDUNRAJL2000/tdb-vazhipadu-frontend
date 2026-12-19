@@ -36,16 +36,16 @@ function Cart({ templeName, isLocked = false }: CartProps) {
           <p>Your cart is empty.</p>
           <Link
             to="/"
-            className="font-medium text-amber-900 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+            className="inline-flex min-h-11 items-center font-medium text-amber-900 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
           >
             Browse offerings
           </Link>
         </div>
       ) : (
         <>
-          {templeName && <p className="text-stone-600">Offerings at {templeName}</p>}
+          {templeName && <p className="break-words text-stone-700">Offerings at {templeName}</p>}
           {isLocked && (
-            <p className="text-stone-600">
+            <p className="text-stone-700">
               Your cart cannot be changed while the order is being placed.
             </p>
           )}
@@ -61,6 +61,7 @@ function Cart({ templeName, isLocked = false }: CartProps) {
             ))}
           </ul>
           <output
+            aria-live="polite"
             aria-label="Cart total"
             className="flex justify-between rounded bg-amber-50 px-4 py-3 text-lg font-semibold"
           >

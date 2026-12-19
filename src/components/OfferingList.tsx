@@ -8,7 +8,7 @@ type OfferingListProps = {
 
 function OfferingList({ offerings, onAddToCart }: OfferingListProps) {
   return (
-    <ul aria-label="Offerings" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul aria-label="Offerings" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {offerings.map((offering) => (
         <li key={offering.id}>
           <OfferingCard offering={offering} onAddToCart={onAddToCart} />

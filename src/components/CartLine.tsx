@@ -15,7 +15,7 @@ type CartLineProps = {
 }
 
 const stepButtonClassName =
-  'flex size-10 items-center justify-center rounded border border-stone-400 bg-white text-lg font-semibold hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-not-allowed aria-disabled:text-stone-500 aria-disabled:hover:bg-white'
+  'flex size-11 items-center justify-center rounded border border-stone-500 bg-white text-lg font-semibold hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-not-allowed aria-disabled:border-stone-300 aria-disabled:bg-stone-100 aria-disabled:text-stone-600 aria-disabled:hover:bg-stone-100'
 
 function CartLine({ line, onQuantityChange, onRemove, isLocked }: CartLineProps) {
   const quantityInputId = useId()
@@ -59,8 +59,8 @@ function CartLine({ line, onQuantityChange, onRemove, isLocked }: CartLineProps)
   return (
     <li className="flex flex-col gap-3 border-b border-stone-200 py-4 last:border-b-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">{line.name}</h3>
-        <p className="text-stone-600">{formatRupees(line.unitPrice)} each</p>
+        <h3 className="min-w-0 font-semibold break-words">{line.name}</h3>
+        <p className="text-stone-700">{formatRupees(line.unitPrice)} each</p>
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
@@ -88,7 +88,7 @@ function CartLine({ line, onQuantityChange, onRemove, isLocked }: CartLineProps)
               onChange={(event) => changeQuantityText(event.target.value)}
               onBlur={() => setQuantityText(String(line.quantity))}
               readOnly={isLocked}
-              className="h-10 w-16 rounded border border-stone-400 bg-white px-2 text-center read-only:bg-stone-100 read-only:text-stone-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+              className="h-11 w-16 rounded border border-stone-500 bg-white px-2 text-center read-only:bg-stone-100 read-only:text-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
             />
             <button
               type="button"
@@ -106,7 +106,7 @@ function CartLine({ line, onQuantityChange, onRemove, isLocked }: CartLineProps)
           type="button"
           onClick={removeUnlessLocked}
           aria-disabled={isLocked}
-          className="rounded px-3 py-2 font-medium text-red-800 underline hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 aria-disabled:cursor-not-allowed aria-disabled:text-stone-500 aria-disabled:no-underline aria-disabled:hover:bg-transparent"
+          className="min-h-11 rounded px-3 py-2 font-medium text-red-800 underline hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 aria-disabled:cursor-not-allowed aria-disabled:text-stone-600 aria-disabled:no-underline aria-disabled:hover:bg-transparent"
         >
           Remove <span className="sr-only">{line.name}</span>
         </button>

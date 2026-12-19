@@ -20,7 +20,7 @@ type OrderFormProps = {
 }
 
 const fieldClassName =
-  'w-full rounded border border-stone-400 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-invalid:border-red-700'
+  'min-h-11 w-full rounded border border-stone-500 bg-white px-3 py-2 placeholder:text-stone-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-invalid:border-red-700'
 
 function errorAttributes(error: FormFieldError | undefined, errorId: string) {
   return {
@@ -149,7 +149,7 @@ function OrderForm({ onSubmit, isPlacingOrder = false, placeOrderError = null }:
           ref={placeOrderButtonRef}
           type="submit"
           aria-disabled={isPlacingOrder}
-          className="rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-wait aria-disabled:bg-amber-700 aria-disabled:hover:bg-amber-700"
+          className="min-h-11 rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-wait aria-disabled:bg-stone-700 aria-disabled:hover:bg-stone-700"
         >
           {isPlacingOrder ? 'Placing order…' : 'Place order'}
         </button>

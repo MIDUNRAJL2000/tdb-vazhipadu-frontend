@@ -18,7 +18,7 @@ function OfferingCard({ offering, onAddToCart }: OfferingCardProps) {
   const reachedMaximum = quantityInCart >= MAX_LINE_QUANTITY
   const cardClassName = offering.active
     ? 'border-stone-300 bg-white'
-    : 'border-stone-200 bg-stone-100 text-stone-500'
+    : 'border-stone-300 bg-stone-100 text-stone-700'
 
   function addUnlessAtMaximum() {
     if (!reachedMaximum) {
@@ -29,9 +29,9 @@ function OfferingCard({ offering, onAddToCart }: OfferingCardProps) {
   return (
     <article
       aria-label={offering.name}
-      className={`flex h-full flex-col gap-1 rounded border p-4 ${cardClassName}`}
+      className={`flex h-full min-w-0 flex-col gap-1 rounded border p-4 ${cardClassName}`}
     >
-      <h2 className="text-lg font-semibold">{offering.name}</h2>
+      <h2 className="text-lg font-semibold break-words">{offering.name}</h2>
       <p className="text-base">{formatRupees(offering.price)}</p>
       {!offering.active && <p className="text-sm italic">Not available for booking</p>}
       {offering.active && (
@@ -41,7 +41,7 @@ function OfferingCard({ offering, onAddToCart }: OfferingCardProps) {
             onClick={addUnlessAtMaximum}
             aria-disabled={reachedMaximum}
             aria-describedby={quantityInCart > 0 ? quantityInCartId : undefined}
-            className="rounded bg-amber-800 px-3 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-not-allowed aria-disabled:bg-stone-500 aria-disabled:hover:bg-stone-500"
+            className="min-h-11 rounded bg-amber-800 px-3 py-2 font-medium text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-not-allowed aria-disabled:bg-stone-700 aria-disabled:hover:bg-stone-700"
           >
             Add <span className="sr-only">{offering.name}</span> to cart
           </button>
