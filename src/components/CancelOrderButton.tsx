@@ -50,9 +50,10 @@ function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
         ref={startButtonRef}
         type="button"
         onClick={() => setIsConfirming(true)}
+        aria-label={`Cancel order ${orderId}`}
         className={`${buttonClassName} border border-red-700 text-red-800 hover:bg-red-50`}
       >
-        Cancel order<span className="sr-only"> {orderId}</span>
+        Cancel order
       </button>
     )
   }
