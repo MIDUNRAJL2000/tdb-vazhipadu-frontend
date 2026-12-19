@@ -135,4 +135,32 @@ describe('Cart', () => {
     expect(screen.getByRole('link', { name: 'Browse offerings' })).toHaveAttribute('href', '/')
     expect(screen.queryByRole('status', { name: 'Cart total' })).not.toBeInTheDocument()
   })
+
+  it('changes nothing and keeps focus on each control while the cart is locked', async () => {
+    const user = userEvent.setup()
+    fillCartWithPushpanjaliAndArchana()
+    renderWithProviders(<Cart isLocked />)
+    const pushpanjaliQuantity = screen.getByLabelText('Quantity of Pushpanjali')
+
+    expect(
+      screen.getByText('Your cart cannot be changed while the order is being placed.'),
+    ).toBeInTheDocument()
+    for (const name of [
+      'Increase quantity of Pushpanjali',
+      'Decrease quantity of Pushpanjali',
+      'Remove Pushpanjali',
+    ]) {
+      const control = screen.getByRole('button', { name })
+      expect(control).toHaveAttribute('aria-disabled', 'true')
+      expect(control).toBeEnabled()
+      await user.click(control)
+      expect(control).toHaveFocus()
+    }
+    expect(pushpanjaliQuantity).toHaveAttribute('readonly')
+    await user.type(pushpanjaliQuantity, '5')
+
+    expect(pushpanjaliQuantity).toHaveValue(2)
+    expect(useCartStore.getState().lines.map((line) => line.quantity)).toEqual([2, 1])
+    expect(screen.getByRole('status', { name: 'Cart total' })).toHaveTextContent('₹110')
+  })
 })

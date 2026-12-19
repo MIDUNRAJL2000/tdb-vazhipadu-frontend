@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId } from 'react'
+import { useEffect, useId, useRef, type FormEvent } from 'react'
 import { useForm, type FieldError as FormFieldError } from 'react-hook-form'
 import { NAKSHATRAS } from '../lib/nakshatras'
 import {
@@ -15,6 +15,8 @@ import FieldError from './FieldError'
 
 type OrderFormProps = {
   onSubmit: (values: OrderFormValues) => void
+  isPlacingOrder?: boolean
+  placeOrderError?: Error | null
 }
 
 const fieldClassName =
@@ -27,8 +29,9 @@ function errorAttributes(error: FormFieldError | undefined, errorId: string) {
   }
 }
 
-function OrderForm({ onSubmit }: OrderFormProps) {
+function OrderForm({ onSubmit, isPlacingOrder = false, placeOrderError = null }: OrderFormProps) {
   const fieldIdPrefix = useId()
+  const placeOrderButtonRef = useRef<HTMLButtonElement>(null)
   const fieldIds = {
     devoteeName: `${fieldIdPrefix}-devotee-name`,
     phone: `${fieldIdPrefix}-phone`,
@@ -46,11 +49,26 @@ function OrderForm({ onSubmit }: OrderFormProps) {
     reValidateMode: 'onChange',
   })
 
+  useEffect(() => {
+    if (placeOrderError) {
+      placeOrderButtonRef.current?.focus()
+    }
+  }, [placeOrderError])
+
+  function submitUnlessPlacing(event: FormEvent<HTMLFormElement>) {
+    if (isPlacingOrder) {
+      event.preventDefault()
+      return
+    }
+    void handleSubmit(onSubmit)(event)
+  }
+
   return (
     <form
       noValidate
       aria-label="Devotee details"
-      onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+      aria-busy={isPlacingOrder}
+      onSubmit={submitUnlessPlacing}
       className="flex flex-col gap-4"
     >
       <div className="flex flex-col gap-1">
@@ -117,12 +135,23 @@ function OrderForm({ onSubmit }: OrderFormProps) {
         />
         <FieldError id={`${fieldIds.offeringDate}-error`} message={errors.offeringDate?.message} />
       </div>
+      {placeOrderError && (
+        <div
+          role="alert"
+          className="rounded border border-red-300 bg-red-50 p-4 text-red-900"
+        >
+          <p className="font-semibold">Your order was not placed.</p>
+          <p>{placeOrderError.message} Your cart and details are kept.</p>
+        </div>
+      )}
       <div>
         <button
+          ref={placeOrderButtonRef}
           type="submit"
-          className="rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+          aria-disabled={isPlacingOrder}
+          className="rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 aria-disabled:cursor-wait aria-disabled:bg-amber-700 aria-disabled:hover:bg-amber-700"
         >
-          Place order
+          {isPlacingOrder ? 'Placing order…' : 'Place order'}
         </button>
       </div>
     </form>
