@@ -25,6 +25,7 @@ function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
   const queryClient = useQueryClient()
   const [isConfirming, setIsConfirming] = useState(false)
   const startButtonRef = useRef<HTMLButtonElement>(null)
+  const keepButtonRef = useRef<HTMLButtonElement>(null)
   const promptId = useId()
   const errorId = useId()
 
@@ -38,6 +39,11 @@ function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
     },
   })
 
+  function startConfirming() {
+    flushSync(() => setIsConfirming(true))
+    keepButtonRef.current?.focus()
+  }
+
   function keepOrder() {
     cancelMutation.reset()
     flushSync(() => setIsConfirming(false))
@@ -49,7 +55,7 @@ function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
       <button
         ref={startButtonRef}
         type="button"
-        onClick={() => setIsConfirming(true)}
+        onClick={startConfirming}
         aria-label={`Cancel order ${orderId}`}
         className={`${buttonClassName} border border-red-700 text-red-800 hover:bg-red-50`}
       >
@@ -74,7 +80,7 @@ function CancelOrderButton({ orderId }: CancelOrderButtonProps) {
           {cancelMutation.isPending ? 'Cancelling…' : 'Yes, cancel'}
         </button>
         <button
-          ref={(button) => button?.focus()}
+          ref={keepButtonRef}
           type="button"
           onClick={keepOrder}
           className={`${buttonClassName} border border-stone-400 bg-white hover:bg-stone-100`}

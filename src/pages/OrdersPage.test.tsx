@@ -199,6 +199,24 @@ describe('OrdersPage', () => {
     expect(statusOf(firstRow)).toBe('Confirmed')
   })
 
+  it('keeps focus in the phone box while a cancel confirmation is open', async () => {
+    const user = userEvent.setup()
+    renderOrdersPage('/orders?status=confirmed')
+
+    const [firstRow] = await findOrderRows()
+    const orderId = within(firstRow).getByRole('rowheader').textContent ?? ''
+    await user.click(within(firstRow).getByRole('button', { name: `Cancel order ${orderId}` }))
+    expect(within(firstRow).getByRole('button', { name: 'Keep order' })).toHaveFocus()
+
+    const phoneInput = screen.getByLabelText('Phone number')
+    await user.click(phoneInput)
+    await user.type(phoneInput, '987')
+
+    await waitFor(() => expect(getOrders).toHaveBeenLastCalledWith(expect.objectContaining({ phone: '987' })))
+    expect(phoneInput).toHaveFocus()
+    expect(phoneInput).toHaveValue('987')
+  })
+
   it('shows an alert on the row and keeps the status when cancelling fails', async () => {
     const user = userEvent.setup()
     renderOrdersPage('/orders?status=confirmed')
