@@ -25,11 +25,11 @@ type CartActions = {
   clearCart: () => void
 }
 
-export type CartState = CartContents & CartActions
+type CartState = CartContents & CartActions
 
 export const emptyCart: CartContents = { templeId: null, lines: [] }
 
-export function clampLineQuantity(quantity: number): number {
+function clampLineQuantity(quantity: number): number {
   if (!Number.isFinite(quantity)) {
     return MIN_LINE_QUANTITY
   }

@@ -2,7 +2,7 @@ import type { CreateOrderRequest } from '../api/types'
 import type { CartLine } from '../store/cartStore'
 import type { OrderFormValues } from './orderFormSchema'
 
-export type CartForOrder = {
+type CartForOrder = {
   templeId: string
   lines: CartLine[]
 }

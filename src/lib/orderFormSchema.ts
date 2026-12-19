@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { NAKSHATRAS } from './nakshatras'
 
 export const OFFERING_DATE_FORMAT = 'yyyy-MM-dd'
-export const MIN_NAME_LENGTH = 2
-export const MAX_NAME_LENGTH = 80
+const MIN_NAME_LENGTH = 2
+const MAX_NAME_LENGTH = 80
 
 const indianMobileNumberPattern = /^[6-9]\d{9}$/
 
